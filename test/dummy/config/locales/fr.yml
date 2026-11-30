@@ -301,7 +301,6 @@ fr:
           subtitle: "Addon optionnel de contrôle d’accès"
           snapshot_title: "Instantané de contrôle d’accès"
           snapshot_subtitle: "Des exemples seulement. Personne ici n’est réel."
-          integration_mode: "Mode d’intégration :"
           sample_admin: "Admin"
           sample_viewer: "Lecteur"
         overview:

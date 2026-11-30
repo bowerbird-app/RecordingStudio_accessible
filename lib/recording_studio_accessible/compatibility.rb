@@ -29,31 +29,14 @@ module RecordingStudioAccessible
         missing.sort_by { |name| load_priority.fetch(name, 99) }.map { |name| EXTRACTED_FILES.fetch(name) }
       end
 
-      def core_access_present?
-        !addon_loaded_access? && constant_defined_path?(ACCESS_RECORDABLE_TYPE)
-      end
-
-      def addon_provides_access?
-        addon_loaded_access? || missing_constant_paths.include?(EXTRACTED_FILES.fetch(ACCESS_RECORDABLE_TYPE))
-      end
-
-      def integration_mode
-        addon_provides_access? ? :addon : :core
-      end
-
       def load_missing_constants!(app = nil)
         ensure_application_record_loaded!(app)
 
         missing_constant_paths.each do |path|
           require path
-          @addon_loaded_access = true if path == EXTRACTED_FILES.fetch(ACCESS_RECORDABLE_TYPE)
         end
 
         ensure_creation_guards!
-      end
-
-      def addon_loaded_access?
-        @addon_loaded_access == true
       end
 
       def ensure_recordable_types_registered!
@@ -170,23 +153,6 @@ module RecordingStudioAccessible
         return false if SharedRootAccess.target?(recording)
 
         access_parent_allowed?(recording)
-      end
-
-      def warn_if_core_access_present!
-        return unless core_access_present?
-        return unless RecordingStudioAccessible.configuration.warn_on_core_conflict
-        return if defined?(Rails) && Rails.env.test?
-        return if @warned_core_access
-
-        message = "[RecordingStudioAccessible] RecordingStudio already provides access models. Running in compatibility mode and skipping addon-owned constants and migrations."
-
-        if defined?(Rails) && Rails.respond_to?(:logger) && Rails.logger
-          Rails.logger.info(message)
-        else
-          warn(message)
-        end
-
-        @warned_core_access = true
       end
 
       private

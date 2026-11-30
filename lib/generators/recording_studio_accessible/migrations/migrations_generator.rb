@@ -16,13 +16,6 @@ module RecordingStudioAccessible
                                    desc: "Skip migrations that already exist (based on name, ignoring timestamp)"
 
       def copy_migrations
-        if RecordingStudioAccessible::Compatibility.core_access_present?
-          say "RecordingStudio already provides access tables; skipping addon-owned access migrations.", :yellow
-          copy_migration_files(addon_owned_migration_files)
-          say "Run 'bin/rails db:migrate' to apply the migrations.", :green
-          return
-        end
-
         copy_migration_files(migration_files)
         say "Run 'bin/rails db:migrate' to apply the migrations.", :green
       end
@@ -47,20 +40,6 @@ module RecordingStudioAccessible
 
       def migration_files
         Dir.glob(File.join(self.class.source_root, "db", "migrate", "*.rb"))
-      end
-
-      def invitation_migration_files
-        migration_files.select { |path| File.basename(path).include?("access_invitation") }
-      end
-
-      def addon_owned_migration_files
-        migration_files.select do |path|
-          name = File.basename(path)
-          name.include?("access_invitation") ||
-            name.include?("access_constraints") ||
-            name.include?("access_rules") ||
-            name.include?("access_request")
-        end
       end
 
       def migration_exists?(migration_name)

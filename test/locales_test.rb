@@ -24,7 +24,6 @@ class LocalesTest < Minitest::Test
     "index.subtitle" => "Optional access-control addon",
     "index.snapshot_title" => "Access check snapshot",
     "index.snapshot_subtitle" => "Sample people only. Nobody here is real.",
-    "index.integration_mode" => "Integration mode:",
     "index.sample_admin" => "Admin",
     "index.sample_viewer" => "Viewer",
     "overview.title" => "Overview",

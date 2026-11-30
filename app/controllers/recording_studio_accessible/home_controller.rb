@@ -11,7 +11,6 @@ module RecordingStudioAccessible
     before_action :authorize_mounted_page!
 
     def index
-      @integration_mode = RecordingStudioAccessible::Compatibility.integration_mode
       @sample_people = [
         { label: Copy.t("home.index.sample_admin"), email: SAMPLE_SENDER_EMAIL },
         { label: Copy.t("home.index.sample_viewer"), email: SAMPLE_RECIPIENT_EMAIL }

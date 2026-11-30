@@ -34,11 +34,12 @@ class EngineTest < Minitest::Test
 
   def test_load_config_leaves_defaults_when_yaml_file_is_missing
     Dir.mktmpdir do |dir|
-      app = config_app(root: Pathname(dir), yaml: { warn_on_core_conflict: false })
+      app = config_app(root: Pathname(dir))
 
       find_initializer("recording_studio_accessible.load_config").block.call(app)
 
-      assert RecordingStudioAccessible.configuration.warn_on_core_conflict
+      assert_predicate RecordingStudioAccessible.configuration.action_audiences, :empty?
+      refute_respond_to RecordingStudioAccessible.configuration, :warn_on_core_conflict
     end
   end
 
@@ -54,7 +55,7 @@ class EngineTest < Minitest::Test
     end
   end
 
-  def test_load_config_merges_yaml_when_file_exists
+  def test_load_config_ignores_removed_core_conflict_setting
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, "config"))
       File.write(
@@ -65,7 +66,8 @@ class EngineTest < Minitest::Test
 
       find_initializer("recording_studio_accessible.load_config").block.call(app)
 
-      assert_equal false, RecordingStudioAccessible.configuration.warn_on_core_conflict
+      refute_respond_to RecordingStudioAccessible.configuration, :warn_on_core_conflict
+      assert_predicate RecordingStudioAccessible.configuration.action_audiences, :empty?
     end
   end
 
@@ -74,32 +76,36 @@ class EngineTest < Minitest::Test
       FileUtils.mkdir_p(File.join(dir, "config"))
       File.write(
         File.join(dir, "config", "recording_studio_accessible.yml"),
-        { "warn_on_core_conflict" => true }.to_yaml
+        { "action_audiences" => {} }.to_yaml
       )
-      xcfg = Struct.new(:recording_studio_accessible).new({ warn_on_core_conflict: false })
+      audiences = {
+        "presskits.kit_download": { allowed: [:public], default: :public }
+      }
+      xcfg = Struct.new(:recording_studio_accessible).new({ action_audiences: audiences })
       app = config_app(root: Pathname(dir), xcfg: xcfg)
 
-      find_initializer("recording_studio_accessible.load_config").block.call(app)
+      RecordingStudioAccessible.stub(:install_action_audience_policy!, nil) do
+        find_initializer("recording_studio_accessible.load_config").block.call(app)
+      end
 
-      assert_equal false, RecordingStudioAccessible.configuration.warn_on_core_conflict
+      allowed = RecordingStudioAccessible.configuration.action_audiences[:"presskits.kit_download"].fetch(:allowed)
+      assert_includes allowed, :public
+      assert_includes allowed, :granted
     end
   end
 
   def test_register_access_types_initializer_calls_compatibility_helpers
     events = []
-    warn = -> { events << :warned }
     register = -> { events << :registered }
     guard = -> { events << :guarded }
 
-    RecordingStudioAccessible::Compatibility.stub(:warn_if_core_access_present!, warn) do
-      RecordingStudioAccessible::Compatibility.stub(:ensure_recordable_types_registered!, register) do
-        RecordingStudioAccessible::Compatibility.stub(:ensure_creation_guards!, guard) do
-          find_initializer("recording_studio_accessible.register_access_types").block.call
-        end
+    RecordingStudioAccessible::Compatibility.stub(:ensure_recordable_types_registered!, register) do
+      RecordingStudioAccessible::Compatibility.stub(:ensure_creation_guards!, guard) do
+        find_initializer("recording_studio_accessible.register_access_types").block.call
       end
     end
 
-    assert_equal %i[warned registered guarded], events
+    assert_equal %i[registered guarded], events
   end
 
   def test_load_missing_constants_initializer_loads_extracted_models_against_top_level_application_record

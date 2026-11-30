@@ -2,7 +2,7 @@
 
 Recording Studio Accessible is the optional access-control addon for `RecordingStudio`.
 
-It extracts the access-specific pieces that currently live in RecordingStudio core into a standalone engine so host apps can install access behavior intentionally instead of assuming it is always present.
+It provides the access models, grant checks, and mounted screens. RecordingStudio core does not define `Access` or `AccessRoles`. This addon loads `RecordingStudio::Access`, `RecordingStudio::AccessRequest`, `RecordingStudio::AccessConstraint`, and `RecordingStudio::AccessRule`.
 
 ## What the gem provides
 
@@ -29,7 +29,7 @@ This repository follows the template rename conventions for **Recording Studio A
 - Ruby namespace: `RecordingStudioAccessible`
 - Engine namespace: `RecordingStudioAccessible::Engine`
 
-Use `RecordingStudioAccessible.*` as the public access API for new host-app code. The extracted `RecordingStudio::*` constants remain available as legacy compatibility bridges when RecordingStudio core still provides them or when this addon backfills them.
+Use `RecordingStudioAccessible.*` as the public access API for new host-app code. The access models stay in the `RecordingStudio::` namespace. This addon loads them from `lib/recording_studio_accessible/extracted/`.
 
 ## Installation
 
@@ -71,8 +71,7 @@ bin/rails generate recording_studio_accessible:access_management --link-helper
 `recording_studio_accessible:install` is the base setup step. It copies the
 initializer and share-email templates, and it can optionally add
 `config/recording_studio_accessible.yml` for simple environment-specific
-settings such as `warn_on_core_conflict`. Proc-based hooks still belong in the
-initializer.
+settings. Proc-based hooks still belong in the initializer.
 
 ## Configuration
 
@@ -489,10 +488,18 @@ RecordingStudio core derives the effective parent allowances for
 `RecordingStudio::Access` from enabled capabilities.
 
 Direct `RecordingStudio::Access` and access-recording creation are blocked when
-this addon is loaded, including compatibility mode. Host applications should use
+this addon is loaded. Host applications should use
 `RecordingStudioAccessible.grant_access` for direct access grants.
 
 ### Upgrading existing apps
+
+#### Upgrading to 0.62.0
+
+No Accessible migration. Grant checks, roles, and access decisions are unchanged.
+
+RecordingStudio core does not define `Access` or `AccessRoles`. This addon always loads its access models and the migrations generator always copies the access migrations. Delete `config.warn_on_core_conflict` from the initializer. A leftover `warn_on_core_conflict` key in `config/recording_studio_accessible.yml` is ignored. `Compatibility.integration_mode` is gone.
+
+Creation guards still mix into `Recording`, `Access`, `AccessRequest`, `AccessConstraint`, and `AccessRule` when the engine boots.
 
 #### Upgrading to 0.60.1
 
