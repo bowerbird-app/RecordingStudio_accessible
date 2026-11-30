@@ -71,7 +71,6 @@ module RecordingStudioAccessible
 
     def to_h
       {
-        warn_on_core_conflict: warn_on_core_conflict,
         hooks_registered: hooks.instance_variable_get(:@registry).transform_values(&:size)
       }
     end
@@ -85,7 +84,6 @@ module RecordingStudioAccessible
     private
 
     def assign_core_defaults
-      @warn_on_core_conflict = true
       @admin_root_resolver = nil
       @layout = nil
       @access_management_copy = nil
@@ -113,7 +111,6 @@ module RecordingStudioAccessible
     end
 
     def apply_merge_value(name, setter, value)
-      public_send(setter, cast_boolean(value)) if name == "warn_on_core_conflict"
       public_send(setter, value) if name == "avatar_resolver" && value.respond_to?(:call)
       public_send(setter, value) if name == "shared_item_resolver" && value.respond_to?(:call)
       public_send(setter, value) if name == "action_audiences"

@@ -1,5 +1,5 @@
-default: &default
-  warn_on_core_conflict: true
+# Environment-specific settings. Proc-based hooks belong in the initializer.
+default: &default {}
 
 development:
   <<: *default

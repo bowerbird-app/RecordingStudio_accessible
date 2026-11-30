@@ -1,10 +1,6 @@
 # frozen_string_literal: true
 
 RecordingStudioAccessible.configure do |config|
-  # Keep this enabled if you want an info-level log when RecordingStudio still owns
-  # the built-in access constants and this addon is running in compatibility mode.
-  config.warn_on_core_conflict = true
-
   # New access grants fail closed until their polymorphic actor types are listed.
   # Add each supported host actor class, for example: ["User", "Workspace"].
   config.access_actor_types = ["User"]

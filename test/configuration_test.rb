@@ -21,8 +21,8 @@ class ConfigurationTest < Minitest::Test
     @configuration = RecordingStudioAccessible::Configuration.new
   end
 
-  def test_defaults_warn_on_core_conflict
-    assert_equal true, @configuration.warn_on_core_conflict
+  def test_removed_core_conflict_setting_is_not_a_configuration_attribute
+    refute_respond_to @configuration, :warn_on_core_conflict
   end
 
   def test_access_management_copy_defaults_to_nil
@@ -98,9 +98,19 @@ class ConfigurationTest < Minitest::Test
   end
 
   def test_merge_updates_known_attributes
+    @configuration.merge!(action_audiences: {
+                            "presskits.kit_download": { allowed: [:public], default: :public }
+                          })
+
+    allowed = @configuration.action_audiences[:"presskits.kit_download"].fetch(:allowed)
+    assert_includes allowed, :public
+    assert_includes allowed, :granted
+  end
+
+  def test_merge_ignores_removed_core_conflict_setting
     @configuration.merge!(warn_on_core_conflict: false)
 
-    assert_equal false, @configuration.warn_on_core_conflict
+    refute_respond_to @configuration, :warn_on_core_conflict
   end
 
   def test_merge_updates_callable_avatar_resolver

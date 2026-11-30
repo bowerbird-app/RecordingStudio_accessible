@@ -11,9 +11,6 @@
     ) %>
 
     <%= render FlatPack::List::Component.new(layout: :key_value, divider: true) do %>
-      <%= render FlatPack::List::Item.new(key: accessible_t("home.index.integration_mode")) do %>
-        <%= @integration_mode %>
-      <% end %>
       <% @sample_people.each do |person| %>
         <%= render FlatPack::List::Item.new(key: person.fetch(:label)) do %>
           <%= person.fetch(:email) %>

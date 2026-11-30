@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.62.0] - 2026-11-30
+
+### Changed
+- The addon always loads its own access models. The core-mode loader is gone: `Compatibility.integration_mode`, `core_access_present?`, `addon_provides_access?`, and `warn_if_core_access_present!` are removed. `warn_on_core_conflict` is removed. The migrations generator always copies the access migrations. The demo home page no longer shows an integration mode.
+- Creation guards still mix into `RecordingStudio::Recording`, `RecordingStudio::Access`, `RecordingStudio::AccessRequest`, `RecordingStudio::AccessConstraint`, and `RecordingStudio::AccessRule` from the engine boot hooks.
+
+### Upgrade notes
+- No Accessible migration. Access checks, roles, and grant outcomes are unchanged.
+- Delete `config.warn_on_core_conflict` from `config/initializers/recording_studio_accessible.rb`. A leftover `warn_on_core_conflict` key in `config/recording_studio_accessible.yml` is ignored.
+- Run `bin/rails generate recording_studio_accessible:migrations` if the host app does not already have the addon access tables.
+
 ## [0.61.2] - 2026-11-30
 
 ### Fixed

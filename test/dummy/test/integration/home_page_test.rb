@@ -202,7 +202,7 @@ class HomePageTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "Optional access-control addon"
     assert_includes @response.body, "Access check snapshot"
     assert_includes @response.body, "Sample people only. Nobody here is real."
-    assert_includes @response.body, "Integration mode:"
+    refute_includes @response.body, "Integration mode:"
     assert_includes @response.body, "admin@example.com"
     assert_includes @response.body, "viewer@example.com"
     refute_includes @response.body, "Workspace:"

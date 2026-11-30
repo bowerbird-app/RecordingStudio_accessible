@@ -3,42 +3,11 @@
 require "test_helper"
 
 class CompatibilityTest < Minitest::Test
-  def setup
-    reset_addon_loaded_access!
-  end
-
-  def teardown
-    reset_addon_loaded_access!
-  end
-
-  def test_integration_mode_is_core_when_core_access_present
-    RecordingStudioAccessible::Compatibility.stub(:missing_constant_paths, []) do
-      assert_equal :core, RecordingStudioAccessible::Compatibility.integration_mode
-    end
-  end
-
-  def test_integration_mode_is_addon_when_core_access_missing
-    RecordingStudioAccessible::Compatibility.stub(:missing_constant_paths,
-                                                  ["recording_studio_accessible/extracted/recording_studio/access"]) do
-      assert_equal :addon, RecordingStudioAccessible::Compatibility.integration_mode
-    end
-  end
-
-  def test_integration_mode_stays_addon_after_addon_loads_access_constant
-    RecordingStudioAccessible::Compatibility.instance_variable_set(:@addon_loaded_access, true)
-
-    assert_equal :addon, RecordingStudioAccessible::Compatibility.integration_mode
-    assert RecordingStudioAccessible::Compatibility.addon_provides_access?
-    refute RecordingStudioAccessible::Compatibility.core_access_present?
-  end
-
-  def test_core_access_present_does_not_require_audience_types
+  def test_missing_constant_paths_skip_constants_that_are_already_defined
     singleton = RecordingStudioAccessible::Compatibility.singleton_class
     original_method = singleton.instance_method(:constant_defined_path?)
     singleton.send(:define_method, :constant_defined_path?) { |path| path == "RecordingStudio::Access" }
 
-    assert RecordingStudioAccessible::Compatibility.core_access_present?
-    assert_equal :core, RecordingStudioAccessible::Compatibility.integration_mode
     assert_equal [
       "recording_studio_accessible/extracted/recording_studio/access_request",
       "recording_studio_accessible/extracted/recording_studio/access_constraint",
@@ -84,50 +53,45 @@ class CompatibilityTest < Minitest::Test
     singleton.send(:define_method, :constant_defined_path?, original_method)
   end
 
-  def test_ensure_creation_guards_includes_access_guard_for_core_access
-    access_class = Class.new do
-      def self.validate(callback, **options)
-        validations << [callback, options]
-      end
+  def test_ensure_creation_guards_includes_each_guard
+    classes = {}
+    %w[Access AccessRequest AccessConstraint AccessRule Recording].each do |name|
+      classes[name] = Class.new do
+        def self.validate(callback, **options)
+          validations << [callback, options]
+        end
 
-      def self.validations
-        @validations ||= []
-      end
-    end
+        def self.after_update(*) = nil
 
-    recording_class = Class.new do
-      def self.validate(callback, **options)
-        validations << [callback, options]
-      end
+        def self.after_destroy(*) = nil
 
-      def self.after_update(*) = nil
-
-      def self.after_destroy(*) = nil
-
-      def self.validations
-        @validations ||= []
+        def self.validations
+          @validations ||= []
+        end
       end
     end
 
     RecordingStudio.stub(:const_defined?, lambda { |name, inherit = true|
-      %w[Access Recording].include?(name.to_s) || Object.const_defined?(name, inherit)
+      classes.key?(name.to_s) || Object.const_defined?(name, inherit)
     }) do
       RecordingStudio.stub(:const_get, lambda { |name, inherit = true|
-        case name.to_s
-        when "Access" then access_class
-        when "Recording" then recording_class
-        else Object.const_get(name, inherit)
-        end
+        classes.fetch(name.to_s) { Object.const_get(name, inherit) }
       }) do
         RecordingStudioAccessible::Compatibility.ensure_creation_guards!
       end
     end
 
-    assert_includes access_class.included_modules, RecordingStudioAccessible::AccessCreationGuard
-    assert_includes access_class.validations, [:prevent_unsupported_direct_creation, { on: :create }]
-    assert_includes recording_class.included_modules, RecordingStudioAccessible::AccessRecordingCreationGuard
-    assert_includes recording_class.included_modules, RecordingStudioAccessible::AccessRecordingDependentLifecycle
-    assert_includes recording_class.validations, [:prevent_unsupported_access_recording_creation, { on: :create }]
+    assert_includes classes["Access"].included_modules, RecordingStudioAccessible::AccessCreationGuard
+    assert_includes classes["Access"].validations, [:prevent_unsupported_direct_creation, { on: :create }]
+    assert_includes classes["AccessRequest"].included_modules, RecordingStudioAccessible::AccessRequestCreationGuard
+    assert_includes classes["AccessConstraint"].included_modules, RecordingStudioAccessible::AudienceCreationGuard
+    assert_includes classes["AccessRule"].included_modules, RecordingStudioAccessible::AudienceCreationGuard
+    assert_includes classes["Recording"].included_modules, RecordingStudioAccessible::AccessRecordingCreationGuard
+    assert_includes classes["Recording"].included_modules,
+                    RecordingStudioAccessible::AccessRequestRecordingCreationGuard
+    assert_includes classes["Recording"].included_modules, RecordingStudioAccessible::AudienceRecordingCreationGuard
+    assert_includes classes["Recording"].included_modules, RecordingStudioAccessible::AccessRecordingDependentLifecycle
+    assert_includes classes["Recording"].validations, [:prevent_unsupported_access_recording_creation, { on: :create }]
   end
 
   def test_ensure_access_recordable_declaration_ignores_class_without_recordable_api
@@ -246,43 +210,5 @@ class CompatibilityTest < Minitest::Test
       ]],
       registered
     )
-  end
-
-  def test_warn_if_core_access_present_logs_once_outside_test
-    logger = Class.new do
-      attr_reader :messages
-
-      def initialize
-        @messages = []
-      end
-
-      def info(message)
-        @messages << message
-      end
-    end.new
-    development_env = ActiveSupport::StringInquirer.new("development")
-
-    RecordingStudioAccessible::Compatibility.stub(:core_access_present?, true) do
-      Rails.stub(:env, development_env) do
-        Rails.stub(:logger, logger) do
-          2.times { RecordingStudioAccessible::Compatibility.warn_if_core_access_present! }
-        end
-      end
-    end
-
-    assert_equal 1, logger.messages.size
-    assert_includes logger.messages.first, "RecordingStudio already provides access models"
-  ensure
-    RecordingStudioAccessible::Compatibility.remove_instance_variable(:@warned_core_access) if
-      RecordingStudioAccessible::Compatibility.instance_variable_defined?(:@warned_core_access)
-  end
-
-  private
-
-  def reset_addon_loaded_access!
-    compatibility = RecordingStudioAccessible::Compatibility
-    return unless compatibility.instance_variable_defined?(:@addon_loaded_access)
-
-    compatibility.remove_instance_variable(:@addon_loaded_access)
   end
 end

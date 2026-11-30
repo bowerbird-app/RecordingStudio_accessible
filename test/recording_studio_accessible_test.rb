@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioAccessibleTest < Minitest::Test
   def test_version_matches_the_current_release
-    assert_equal "0.61.2", RecordingStudioAccessible::VERSION
+    assert_equal "0.62.0", RecordingStudioAccessible::VERSION
   end
 
   def test_recording_studio_version_is_at_least_7_7
@@ -19,10 +19,6 @@ class RecordingStudioAccessibleTest < Minitest::Test
 
   def test_engine_exists
     assert_kind_of Class, RecordingStudioAccessible::Engine
-  end
-
-  def test_compatibility_module_reports_known_mode
-    assert_includes %i[addon core], RecordingStudioAccessible::Compatibility.integration_mode
   end
 
   def test_readme_uses_product_name
