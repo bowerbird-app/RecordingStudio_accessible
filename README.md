@@ -425,7 +425,8 @@ Hooks: `:access_request_submitted`, `:access_request_approved`,
 `:access_request_denied`, `:access_request_reopened`. Approval sends the
 access-granted email. Denial sends mail only when
 `config.access_request_denied_notifier` is set. A submitted
-request emails direct admins on the target and its parents. Replace that with
+request emails direct admins on the target and its parents. A cycle or a
+chain past the depth cap emails direct admins on the target only. Replace that with
 `config.access_request_submitted_notifier`.
 
 ## Shared with me

@@ -13,16 +13,12 @@ module RecordingStudioAccessible
 
       private
 
+      # Nearest recording first, so an admin on several nodes stays the nearer one.
+      # A cycle or a chain past the depth cap stops at this recording.
       def ancestor_chain(recording)
-        nodes = []
-        current = recording
-        while current
-          nodes << current
-          break if current.parent_recording_id.blank?
-
-          current = current.parent_recording
-        end
-        nodes
+        recording.self_and_ancestors.reverse
+      rescue RecordingStudio::TreeWalkError
+        [recording]
       end
 
       def admin_actors_on(recording)

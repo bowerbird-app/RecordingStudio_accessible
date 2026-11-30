@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.61.2] - 2026-11-30
+
+### Fixed
+- Access request reviewer lookup walks the target with `recording.self_and_ancestors`. A cycle or a chain past the depth cap used to loop forever. It now stops and emails direct admins on the target only. A normal tree still emails the same admins, nearest recording first. Access checks are unchanged.
+
+### Upgrade notes
+- No Accessible migration. No public API change.
+- Hosts do not need to change the submitted-request notifier. A cyclic or overlong recording tree no longer hangs that email. Those requests email direct admins on the target recording only.
+
 ## [0.61.1] - 2026-11-26
 
 ### Changed
