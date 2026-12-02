@@ -28,6 +28,40 @@ class AuthorizationServiceTest < Minitest::Test
     end
   end
 
+  def test_resolved_role_runs_service_hooks_without_resolving_again
+    seen = []
+    hooks = RecordingStudioAccessible.configuration.hooks
+    hooks.before_service { |service_class, args| seen << [:before, service_class, args] }
+    hooks.after_service { |_service_class, result| seen << [:after, result.value] }
+    hooks.around_service do |service, block|
+      seen << [:around, service.class]
+      next service.send(:success, nil) if service.instance_variable_get(:@recording) == :blocked
+
+      block.call
+    end
+
+    RecordingStudio::Services::AccessResolver.stub(:new, ->(*) { flunk "resolver should not run" }) do
+      allowed = RecordingStudioAccessible::AuthorizationService.send(
+        :deliver_resolved_role, actor: :actor, recording: :open, role: :edit
+      )
+      blocked = RecordingStudioAccessible::AuthorizationService.send(
+        :deliver_resolved_role, actor: :actor, recording: :blocked, role: :admin
+      )
+
+      assert_equal :edit, allowed
+      assert_nil blocked
+    end
+
+    assert_includes seen, [:around, RecordingStudioAccessible::AuthorizationService]
+    assert_includes seen, [:before, RecordingStudioAccessible::AuthorizationService, {}]
+    assert_includes seen, %i[after edit]
+    assert_includes seen, [:after, nil]
+  ensure
+    RecordingStudioAccessible.configuration.hooks.clear(:before_service)
+    RecordingStudioAccessible.configuration.hooks.clear(:around_service)
+    RecordingStudioAccessible.configuration.hooks.clear(:after_service)
+  end
+
   def test_checks_role_requirement_against_resolved_role
     resolver = resolver_returning("edit")
 

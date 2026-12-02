@@ -212,6 +212,185 @@ class RolesForBatchParityTest < ActiveSupport::TestCase
     assert_equal :admin, RecordingStudioAccessible.role_for(actor: @actor, recording: folder)
   end
 
+  test "same id copies with a different parent or root are nil" do
+    home = owned_root("Roles For Saved Copy")
+    folder = add_folder(home, "Stored")
+    away = owned_root("Roles For Moved Copy")
+    other_edit = owned_root("Roles For Other Edit")
+    grant_on(away, role: :edit)
+    grant_on(other_edit, role: :edit)
+    kept = add_folder(away, "Kept")
+    saved = RecordingStudio::Recording.find(folder.id)
+    moved = RecordingStudio::Recording.find(folder.id)
+    moved.parent_recording_id = away.id
+    moved.root_recording_id = away.id
+
+    assert_nil RecordingStudioAccessible.role_for(actor: @actor, recording: saved)
+    assert_equal :edit, RecordingStudioAccessible.role_for(actor: @actor, recording: moved)
+
+    roles = roles_for([saved, moved, kept])
+    assert_nil roles[saved]
+    assert_nil roles[moved]
+    assert_equal :edit, roles[kept]
+    assert_equal :edit, RecordingStudioAccessible.role_for(actor: @actor, recording: kept)
+    assert_nil roles_for([saved])[saved]
+    assert_equal :edit, roles_for([moved])[moved]
+
+    root_only = RecordingStudio::Recording.find(folder.id)
+    root_only.root_recording_id = away.id
+    assert_nil roles_for([saved, root_only])[saved]
+    assert_nil roles_for([saved, root_only])[root_only]
+
+    parent_only = RecordingStudio::Recording.find(folder.id)
+    parent_only.parent_recording_id = other_edit.id
+    assert_equal :edit, RecordingStudioAccessible.role_for(actor: @actor, recording: parent_only)
+    assert_nil roles_for([saved, parent_only])[saved]
+
+    also_edit = RecordingStudio::Recording.find(folder.id)
+    also_edit.parent_recording_id = other_edit.id
+    also_edit.root_recording_id = other_edit.id
+    assert_equal :edit, RecordingStudioAccessible.role_for(actor: @actor, recording: also_edit)
+    assert_nil roles_for([moved, also_edit])[moved]
+    assert_nil roles_for([moved, also_edit])[also_edit]
+  end
+
+  test "a denying around_service hook nils roles_for the same way as role_for" do
+    root = owned_root("Roles For Denying Hook")
+    folder = add_folder(root, "Hooked")
+    grant_on(root, role: :admin)
+    assert_equal :admin, RecordingStudioAccessible.role_for(actor: @actor, recording: folder)
+
+    with_service_hooks(
+      around: lambda do |service, block|
+        next service.send(:success, nil) if service.is_a?(RecordingStudioAccessible::AuthorizationService)
+
+        block.call
+      end
+    ) do
+      assert_nil RecordingStudioAccessible.role_for(actor: @actor, recording: folder)
+      assert_nil RecordingStudioAccessible.role_for(actor: @actor, recording: root)
+      roles = roles_for([folder, root])
+      assert_nil roles[folder]
+      assert_nil roles[root]
+    end
+
+    assert_equal :admin, roles_for([folder, root])[folder]
+  end
+
+  test "service hooks run once per recording and can replace a nil role" do
+    root = owned_root("Roles For Hook Calls")
+    folder = add_folder(root, "Called")
+    bare = owned_root("Roles For Hook Bare")
+    grant_on(root, role: :admin)
+    calls = []
+    with_service_hooks(
+      before: lambda do |service_class, args|
+        next unless service_class == RecordingStudioAccessible::AuthorizationService
+
+        calls << [:before, args]
+      end,
+      after: lambda do |service_class, result|
+        next unless service_class == RecordingStudioAccessible::AuthorizationService
+
+        calls << [:after, result.value]
+      end,
+      around: lambda do |service, block|
+        result = block.call
+        if result.value.nil? && service.is_a?(RecordingStudioAccessible::AuthorizationService)
+          service.send(:success, :view)
+        else
+          result
+        end
+      end
+    ) do
+      roles = roles_for([folder, bare])
+      batch_calls = calls.dup
+      assert_equal :admin, roles[folder]
+      assert_equal :view, roles[bare]
+      assert_equal [[:before, {}], [:before, {}]], batch_calls.select { |call| call.first == :before }
+      assert_equal [[:after, :admin], [:after, :view]], batch_calls.select { |call| call.first == :after }
+      assert_equal :view, RecordingStudioAccessible.role_for(actor: @actor, recording: bare)
+      assert_equal :admin, RecordingStudioAccessible.role_for(actor: @actor, recording: folder)
+    end
+  end
+
+  test "custom roles match role_for across roots" do
+    Folder.accessible_roles :view, :download, :edit, :admin
+    kit_root = owned_root("Roles For Download Root")
+    kit = add_folder(kit_root, "Kit")
+    page = add_page(kit, "Notes")
+    edited = add_folder(kit_root, "Edited")
+    plain_root = owned_root("Roles For View Root")
+    plain = add_folder(plain_root, "Plain")
+    stray = owned_root("Roles For Stray Download")
+    grant_on(kit, role: :download)
+    grant_on(edited, role: :edit)
+    grant_on(plain_root, role: :view)
+    create_direct_access_recording(actor: @actor, role: :download, parent_recording: stray)
+
+    list = [kit, page, edited, plain, plain_root, kit_root, stray]
+    roles = roles_for(list)
+
+    list.each do |recording|
+      single = RecordingStudioAccessible.role_for(actor: @actor, recording: recording)
+      if single.nil?
+        assert_nil roles[recording], label_for(recording)
+      else
+        assert_equal single, roles[recording], label_for(recording)
+      end
+    end
+    assert_equal :download, roles[kit]
+    assert_equal :download, roles[page]
+    assert_equal :edit, roles[edited]
+    assert_equal :view, roles[plain]
+    assert_equal :view, roles[plain_root]
+    assert_nil roles[kit_root]
+    assert_nil roles[stray]
+  ensure
+    Folder.clear_accessible_roles! if Folder.instance_variable_defined?(:@accessible_role_set)
+  end
+
+  test "a chunked list keeps each role and reads each chunk" do
+    root = owned_root("Roles For Chunks")
+    grant_on(root, role: :admin)
+    first = add_folder(root, "First chunk")
+    second = add_page(first, "Second chunk")
+
+    with_chunk_size(1) do
+      sql = sql_during { @chunk_roles = roles_for([first, second]) }
+      assert_equal 2, recursive_count(sql), sql.grep(/RECURSIVE/).join("\n")
+    end
+
+    assert_equal :admin, @chunk_roles[first]
+    assert_equal :admin, @chunk_roles[second]
+    assert_equal RecordingStudioAccessible.role_for(actor: @actor, recording: first), @chunk_roles[first]
+    assert_equal RecordingStudioAccessible.role_for(actor: @actor, recording: second), @chunk_roles[second]
+  end
+
+  test "a shared read failure logs the error class and actor without the message" do
+    root = owned_root("Roles For Log")
+    folder = add_folder(root, "Logged")
+    grant_on(folder, role: :admin)
+    secret = "connection password must stay out of the log"
+    previous = Rails.logger
+    output = StringIO.new
+    Rails.logger = ActiveSupport::Logger.new(output)
+
+    RecordingStudio::Services::BatchAncestorRecords.stub(:load, ->(*) { raise RuntimeError, secret }) do
+      roles = roles_for([folder, root])
+      assert_nil roles[folder]
+      assert_nil roles[root]
+    end
+
+    logged = output.string
+    assert_includes logged, "RuntimeError"
+    assert_includes logged, @actor.class.name
+    assert_includes logged, @actor.id.to_s
+    refute_includes logged, secret
+  ensure
+    Rails.logger = previous
+  end
+
   test "many recordings use one ancestor query instead of one per parent" do
     root = owned_root("Roles For Queries")
     folder = Folder.create!(workspace: root.recordable, name: "Query", summary: "Query", position: 0)
@@ -242,6 +421,29 @@ class RolesForBatchParityTest < ActiveSupport::TestCase
 
   def roles_for(recordings)
     RecordingStudioAccessible.roles_for(actor: @actor, recordings: recordings)
+  end
+
+  def with_service_hooks(before: nil, after: nil, around: nil)
+    hooks = RecordingStudioAccessible.configuration.hooks
+    hooks.before_service(&before) if before
+    hooks.after_service(&after) if after
+    hooks.around_service(&around) if around
+    yield
+  ensure
+    hooks&.clear(:before_service)
+    hooks&.clear(:after_service)
+    hooks&.clear(:around_service)
+  end
+
+  def with_chunk_size(size)
+    batch = RecordingStudioAccessible::BatchRoles
+    original = batch::CHUNK_SIZE
+    batch.send(:remove_const, :CHUNK_SIZE)
+    batch.const_set(:CHUNK_SIZE, size)
+    yield
+  ensure
+    batch.send(:remove_const, :CHUNK_SIZE) if batch.const_defined?(:CHUNK_SIZE)
+    batch.const_set(:CHUNK_SIZE, original)
   end
 
   def label_for(recording)

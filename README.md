@@ -527,6 +527,12 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.65.1
+
+No Accessible migration. `role_for` and `authorized?` are unchanged. `roles_for(recording)` still returns the declared role names.
+
+`roles_for(actor:, recordings:)` follows `role_for` for each recording, including `before_service`, `around_service`, and `after_service`. Two objects with the same id and different unsaved parent or root ids are nil. Lists longer than 100 recordings are read in chunks of 100. A failed shared read is logged with the error class and the actor's class and id, not the error message. See [Checking access](#checking-access).
+
 #### Upgrading to 0.65.0
 
 No Accessible migration. `role_for` and `authorized?` are unchanged. `roles_for(recording)` still returns the declared role names. `roles_for(actor:, recordings:)` returns each recording's effective role, the same role `role_for` would return. See [Checking access](#checking-access).
@@ -2025,11 +2031,23 @@ from that load is denied, the same as a missing manager.
 
 `roles_for(actor:, recordings:)` returns a hash from each recording to that
 same role, or nil when the actor has none. An empty list is `{}`. A nil actor
-is nil for each recording and does not query. Saved recordings share one
-ancestor query and one grant query, then the same manager preload. A recording
-whose walk hits a cycle or the depth cap uses the single-recording walk for
-that recording only. If the shared read raises, every recording in that call
-is nil. `roles_for(recording)` still returns the declared role names.
+is nil for each recording and does not query. Saved recordings are read in
+chunks of 100. Each chunk shares one ancestor query and one grant query, then
+the same manager preload. A recording whose walk hits a cycle or the depth cap
+uses the single-recording walk for that recording only. If the shared read
+raises, every recording in that call is nil. The error log names the error
+class and the actor's class and id, and it leaves out the error message.
+
+The batch runs the same `AuthorizationService` hooks as `role_for`:
+`before_service`, `around_service`, and `after_service`, once per recording.
+A hook that changes `role_for` changes that recording's batch role the same way.
+
+Two objects with the same id and different unsaved `parent_recording_id` or
+`root_recording_id` values are nil. They are left out of the read and out of
+the service hooks. One object, or copies that still share the same parent and
+root, keeps the `role_for` result.
+
+`roles_for(recording)` still returns the declared role names.
 
 ```ruby
 RecordingStudioAccessible.role_for(actor: user, recording: root_recording)

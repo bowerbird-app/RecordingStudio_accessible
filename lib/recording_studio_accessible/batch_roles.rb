@@ -6,14 +6,30 @@ require "recording_studio_accessible/extracted/recording_studio/services/batch_a
 module RecordingStudioAccessible
   # Effective role for many recordings, matching role_for for each one.
   #
-  # Saved recordings share one ancestor query and one grant query. Dependent
-  # grants then use AccessGrantLookup's manager preload. A seed whose walk
-  # hits a cycle or the depth cap uses AccessPath for that recording only.
-  # AccessPath already rescues TreeWalkError into the in-memory parent walk.
+  # Saved recordings are read in chunks of CHUNK_SIZE. Each chunk shares one
+  # ancestor query and one grant query. Dependent grants then use
+  # AccessGrantLookup's manager preload. A seed whose walk hits a cycle or
+  # the depth cap uses AccessPath for that recording only. AccessPath already
+  # rescues TreeWalkError into the in-memory parent walk.
   #
-  # A raised error from the shared read denies every recording in the call.
-  # It does not fall through to role_for.
+  # Each resolved recording then goes through AuthorizationService, so
+  # before_service, around_service, and after_service see the same call as
+  # role_for. The resolved role is what perform returns. The hook can still
+  # replace it.
+  #
+  # Two objects with one id and different parent or root ids are nil. They
+  # stay out of the read and out of the service hooks, so the last copy
+  # cannot grant a role the other copy does not have.
+  #
+  # A raised error from the shared read denies every recording in the call
+  # and is logged with the error class and the actor class and id. The log
+  # does not include the error message. The call does not fall through to
+  # role_for.
   class BatchRoles
+    # One ancestor read and one grant read per chunk. A longer list uses
+    # the next chunk. The role for each recording stays the same.
+    CHUNK_SIZE = 100
+
     def self.call(actor:, recordings:)
       new(actor: actor, recordings: recordings).call
     end
@@ -28,16 +44,49 @@ module RecordingStudioAccessible
       return {} if list.empty?
       return denied(list) unless actor
 
-      assign_roles(list)
-    rescue StandardError
-      denied(list)
+      publish(list)
     end
 
     private
 
     attr_reader :actor
 
-    def assign_roles(list)
+    def publish(list)
+      ambiguous = AmbiguousRecordingIds.for(list)
+      roles = read_roles(list.reject { |recording| ambiguous.include?(recording) })
+      return denied(list) unless roles
+
+      deliver(list, roles, ambiguous)
+    end
+
+    def read_roles(list)
+      return {} if list.empty?
+
+      list.each_slice(CHUNK_SIZE).with_object({}) do |slice, roles|
+        roles.merge!(roles_for_slice(slice))
+      end
+    rescue StandardError => e
+      log_read_failure(e)
+      nil
+    end
+
+    def deliver(list, roles, ambiguous)
+      list.each { |recording| roles[recording] = delivered_role(recording, roles, ambiguous) }
+      roles
+    end
+
+    def delivered_role(recording, roles, ambiguous)
+      return if ambiguous.include?(recording)
+
+      AuthorizationService.send(
+        :deliver_resolved_role,
+        actor: actor,
+        recording: recording,
+        role: roles[recording]
+      )
+    end
+
+    def roles_for_slice(list)
       paths = BatchRolePaths.new(list).to_h
       lookup = grant_lookup(paths)
       list.to_h { |recording| [recording, role_on(recording, paths[recording], lookup)] }
@@ -62,6 +111,82 @@ module RecordingStudioAccessible
 
     def denied(list)
       list.to_h { |recording| [recording, nil] }
+    end
+
+    def log_read_failure(error)
+      return unless defined?(Rails) && Rails.respond_to?(:logger) && Rails.logger
+
+      Rails.logger.error("[RecordingStudioAccessible] roles_for failed: #{error.class} (#{actor_label})")
+    rescue StandardError
+      nil
+    end
+
+    def actor_label
+      return "actor nil" if actor.nil?
+
+      type = actor.class.name
+      return type.to_s unless actor.respond_to?(:id) && actor.id.present?
+
+      "#{type} id=#{actor.id}"
+    end
+  end
+
+  # Same-id rows whose unsaved parent or root differs. Fail closed: nil,
+  # rather than letting Active Record's id hash keep the last role.
+  class AmbiguousRecordingIds
+    def self.for(recordings)
+      new(recordings)
+    end
+
+    def initialize(recordings)
+      @ids = conflicting_ids(Array(recordings))
+    end
+
+    def include?(recording)
+      id = placement_id(recording)
+      !id.nil? && @ids.include?(id)
+    end
+
+    private
+
+    def conflicting_ids(recordings)
+      grouped(recordings).each_with_object({}) do |(id, rows), conflicts|
+        conflicts[id] = true if conflict?(rows)
+      end
+    end
+
+    def grouped(recordings)
+      recordings.each_with_object({}) do |recording, groups|
+        id = placement_id(recording)
+        next if id.nil?
+
+        (groups[id] ||= []) << recording
+      end
+    end
+
+    def conflict?(rows)
+      rows.size > 1 && !same_placement?(rows)
+    end
+
+    def same_placement?(rows)
+      one_value?(rows) { |recording| foreign_id(recording, :parent_recording_id) } &&
+        one_value?(rows) { |recording| foreign_id(recording, :root_recording_id) }
+    end
+
+    def one_value?(rows, &)
+      rows.map(&).uniq.size == 1
+    end
+
+    def placement_id(recording)
+      return unless recording.respond_to?(:id)
+
+      recording.id.presence&.to_s
+    end
+
+    def foreign_id(recording, name)
+      return unless recording.respond_to?(name)
+
+      recording.public_send(name).presence&.to_s
     end
   end
 
@@ -187,5 +312,5 @@ module RecordingStudioAccessible
 
     attr_reader :lookup_recordings
   end
-  private_constant :BatchRolePaths, :PreparedPath
+  private_constant :BatchRolePaths, :PreparedPath, :AmbiguousRecordingIds
 end
