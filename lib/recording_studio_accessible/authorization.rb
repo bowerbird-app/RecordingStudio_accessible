@@ -14,6 +14,10 @@ module RecordingStudioAccessible
         authorization_service.role_for(actor: actor, recording: recording)
       end
 
+      def roles_for(actor:, recordings:)
+        RecordingStudioAccessible::BatchRoles.call(actor: actor, recordings: recordings)
+      end
+
       def allowed?(actor:, recording:, role:)
         authorization_service.allowed?(actor: actor, recording: recording, role: role)
       end

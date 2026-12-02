@@ -42,7 +42,9 @@ require "recording_studio_accessible/navigation_url_safety"
 require "recording_studio_accessible/role_set"
 require "recording_studio_accessible/role_declaration"
 require "recording_studio_accessible/roles"
+require "recording_studio_accessible/roles_for"
 require "recording_studio_accessible/role_ceiling"
+require "recording_studio_accessible/batch_roles"
 require "recording_studio_accessible/authorization_class_methods"
 require "recording_studio_accessible/root_ids_api"
 require "recording_studio_accessible/recording_ids_api"
@@ -138,8 +140,8 @@ module RecordingStudioAccessible
       authorized_for_any_role?(actor: actor, recording: recording, roles: [role])
     end
 
-    def roles_for(recording)
-      Roles.names_for(recording)
+    def roles_for(...)
+      RolesFor.call(...)
     end
 
     def role_valid_for?(recording, role)

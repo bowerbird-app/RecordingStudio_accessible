@@ -5,6 +5,7 @@ require "test_helper"
 class RoleSetTest < Minitest::Test
   def test_default_roles_stay_view_edit_admin_in_that_order
     assert_equal %w[view edit admin], RecordingStudioAccessible.roles_for(nil)
+    assert_equal({}, RecordingStudioAccessible.roles_for(actor: nil, recordings: []))
     assert_equal({ "view" => 0, "edit" => 1, "admin" => 2 }, RecordingStudio::AccessRoles::ORDER)
     assert RecordingStudio::AccessRoles.satisfies?(role: :admin, minimum_role: :edit)
     assert RecordingStudio::AccessRoles.satisfies?(role: :edit, minimum_role: :view)
