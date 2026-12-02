@@ -30,7 +30,7 @@ module RecordingStudioAccessible
         false
       end
 
-      def effective?(access_recording, seen = nil)
+      def effective?(access_recording, seen = nil, manager_recordings: nil)
         return false if access_recording.nil?
 
         access = recordable_for(access_recording)
@@ -42,14 +42,14 @@ module RecordingStudioAccessible
         return false if recording_id && seen_ids[recording_id]
 
         next_seen = recording_id ? seen_ids.merge(recording_id => true) : seen_ids
-        manager = find_recording(manager_id)
+        manager = manager_for(manager_id, manager_recordings)
         return false unless valid_manager?(manager, relative_to: access_recording)
         return false unless role_capped?(
           dependent_role: access&.role,
           manager: manager,
           dependent_recording: content_recording(access_recording)
         )
-        return false unless effective?(manager, next_seen)
+        return false unless effective?(manager, next_seen, manager_recordings: manager_recordings)
 
         true
       end
@@ -185,6 +185,12 @@ module RecordingStudioAccessible
         RecordingStudio::Recording.unscoped.find_by(id: id)
       rescue StandardError
         nil
+      end
+
+      def manager_for(manager_id, manager_recordings)
+        return find_recording(manager_id) if manager_recordings.nil?
+
+        manager_recordings[manager_id.to_s]
       end
     end
   end

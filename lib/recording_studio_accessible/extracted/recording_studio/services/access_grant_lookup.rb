@@ -28,8 +28,10 @@ module RecordingStudio
       def load_roles_by_parent_id
         return {} unless actor && (recordings.any? || access_recordings)
 
-        grant_rows.each_with_object({}) do |access_recording, roles|
-          store_role(roles, access_recording)
+        rows = grant_rows.to_a
+        managers = preload_manager_recordings(rows)
+        rows.each_with_object({}) do |access_recording, roles|
+          store_role(roles, access_recording, managers)
         end
       end
 
@@ -42,14 +44,62 @@ module RecordingStudio
         )
       end
 
-      def store_role(roles, access_recording)
+      def store_role(roles, access_recording, manager_recordings)
         role = access_recording.recordable&.role.to_s.strip
         return if role.empty?
-        return unless RecordingStudioAccessible::DependentAccess.effective?(access_recording)
+        return unless effective_grant?(access_recording, manager_recordings)
 
         parent_id = access_recording.parent_recording_id
         bucket = (roles[parent_id] ||= [])
         bucket << role unless bucket.include?(role)
+      end
+
+      def effective_grant?(access_recording, manager_recordings)
+        RecordingStudioAccessible::DependentAccess.effective?(
+          access_recording,
+          manager_recordings: manager_recordings
+        )
+      end
+
+      # One query per dependency hop. A manager row the query does not return
+      # stays out of the hash, and effective? denies that grant.
+      def preload_manager_recordings(rows)
+        loaded = {}
+        pending = manager_ids_for(rows)
+        seen = {}
+        while (pending = pending.reject { |id| seen[id] }).any?
+          pending.each { |id| seen[id] = true }
+          batch = manager_batch(pending)
+          batch.each { |recording| remember_manager(loaded, recording) }
+          pending = manager_ids_for(batch)
+        end
+        loaded
+      end
+
+      def remember_manager(loaded, recording)
+        return if recording.id.blank?
+
+        loaded[recording.id.to_s] = recording
+      end
+
+      def manager_ids_for(rows)
+        Array(rows).filter_map { |row| depends_on_id(row)&.to_s }.uniq
+      end
+
+      def depends_on_id(recording)
+        access = recording.respond_to?(:recordable) ? recording.recordable : nil
+        return unless access.respond_to?(:depends_on_recording_id)
+
+        access.depends_on_recording_id.presence
+      end
+
+      def manager_batch(ids)
+        return [] unless defined?(::RecordingStudio::Recording)
+        return [] unless RecordingStudio::Recording.respond_to?(:unscoped)
+
+        RecordingStudio::Recording.unscoped.where(id: ids).includes(:recordable, :parent_recording).to_a
+      rescue StandardError
+        []
       end
     end
   end

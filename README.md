@@ -493,6 +493,10 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.63.0
+
+No Accessible migration. No public API change. `role_for` and `authorized?` still return the same role. Dependent grants load their manager recordings, access rows, and parent recordings once per hop.
+
 #### Upgrading to 0.62.0
 
 No Accessible migration. Grant checks, roles, and access decisions are unchanged.
@@ -1966,6 +1970,11 @@ and do not restrict stronger inherited access.
 
 For example, if the root grants `admin` and a child directly grants `view`, the
 child's direct role remains `view` while its effective role is `admin`.
+
+`role_for` and `authorized?` load that actor's kept grants on the path in one
+query. A dependent grant loads its manager recording, that manager's access
+row, and the manager's parent recording once per hop. A manager row missing
+from that load is denied, the same as a missing manager.
 
 ```ruby
 RecordingStudioAccessible.role_for(actor: user, recording: root_recording)

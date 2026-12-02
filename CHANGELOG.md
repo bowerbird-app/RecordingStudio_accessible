@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.63.0] - 2026-12-01
+
+### Changed
+- `role_for` and `authorized?` load manager recordings for dependent grants once per dependency hop, with each manager's access row and parent recording. Allow and deny stay the same, including a manager that is trashed, off-root, lower ranked, missing, or part of a cycle. A revoked manager stays denied, which relies on revoke trashing the manager. A manager row that the load does not return is denied.
+
+### Upgrade notes
+- No Accessible migration. No public API change. Access checks, roles, and grant outcomes are unchanged.
+
 ## [0.62.0] - 2026-11-30
 
 ### Changed

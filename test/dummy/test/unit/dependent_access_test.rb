@@ -407,6 +407,87 @@ class DependentAccessTest < Minitest::Test
     end
   end
 
+  def test_effective_uses_a_preloaded_manager_without_querying
+    manager = kept_manager(id: 2, role: "edit")
+    access_recording = dependent_on(2, role: "view")
+    called = false
+    finder = Object.new
+    finder.define_singleton_method(:find_by) do |**|
+      called = true
+      manager
+    end
+
+    RecordingStudio.stub(:root_recording_id_for, lambda(&:root_id)) do
+      RecordingStudio::Recording.stub(:unscoped, finder) do
+        assert RecordingStudioAccessible::DependentAccess.effective?(
+          access_recording, manager_recordings: { "2" => manager }
+        )
+      end
+    end
+    refute called
+  end
+
+  def test_effective_denies_when_the_preloaded_manager_is_missing
+    manager = kept_manager(id: 2, role: "admin")
+    access_recording = dependent_on(2, role: "view")
+
+    RecordingStudio.stub(:root_recording_id_for, lambda(&:root_id)) do
+      RecordingStudio::Recording.stub(:unscoped, recording_finder(manager)) do
+        refute RecordingStudioAccessible::DependentAccess.effective?(
+          access_recording, manager_recordings: {}
+        )
+      end
+    end
+  end
+
+  def test_effective_walks_a_preloaded_chain_without_querying
+    top = kept_manager(id: 3, role: "admin")
+    middle = kept_manager(id: 2, role: "edit", depends_on_recording_id: 3)
+    access_recording = dependent_on(2, role: "view")
+    called = false
+    finder = Object.new
+    finder.define_singleton_method(:find_by) do |**|
+      called = true
+      nil
+    end
+
+    RecordingStudio.stub(:root_recording_id_for, lambda(&:root_id)) do
+      RecordingStudio::Recording.stub(:unscoped, finder) do
+        assert RecordingStudioAccessible::DependentAccess.effective?(
+          access_recording, manager_recordings: { "2" => middle, "3" => top }
+        )
+      end
+    end
+    refute called
+  end
+
+  def test_effective_denies_a_preloaded_chain_when_a_later_manager_is_missing
+    middle = kept_manager(id: 2, role: "edit", depends_on_recording_id: 99)
+    access_recording = dependent_on(2, role: "view")
+
+    RecordingStudio.stub(:root_recording_id_for, lambda(&:root_id)) do
+      refute RecordingStudioAccessible::DependentAccess.effective?(
+        access_recording, manager_recordings: { "2" => middle }
+      )
+    end
+  end
+
+  def test_effective_denies_a_preloaded_cycle
+    manager = kept_manager(id: 2, role: "admin", depends_on_recording_id: 1)
+    access_recording = AccessRecording.new(
+      id: 1,
+      recordable_type: "RecordingStudio::Access",
+      recordable: AccessRecordable.new(role: "admin", depends_on_recording_id: 2),
+      root_id: 10
+    )
+
+    RecordingStudio.stub(:root_recording_id_for, lambda(&:root_id)) do
+      refute RecordingStudioAccessible::DependentAccess.effective?(
+        access_recording, manager_recordings: { "1" => access_recording, "2" => manager }
+      )
+    end
+  end
+
   def test_find_recording_fails_closed_when_lookup_raises
     access_recording = AccessRecording.new(
       id: 1,
@@ -421,6 +502,23 @@ class DependentAccessTest < Minitest::Test
   end
 
   private
+
+  def kept_manager(id:, role:, depends_on_recording_id: nil)
+    AccessRecording.new(
+      id: id,
+      recordable_type: "RecordingStudio::Access",
+      recordable: AccessRecordable.new(role: role, depends_on_recording_id: depends_on_recording_id),
+      root_id: 10
+    )
+  end
+
+  def dependent_on(manager_id, role:)
+    AccessRecording.new(
+      id: 1,
+      recordable: AccessRecordable.new(role: role, depends_on_recording_id: manager_id),
+      root_id: 10
+    )
+  end
 
   def recording_finder(recording)
     finder = Object.new
