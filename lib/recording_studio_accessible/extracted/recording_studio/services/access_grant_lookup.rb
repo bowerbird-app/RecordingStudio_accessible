@@ -98,6 +98,8 @@ module RecordingStudio
         return [] unless RecordingStudio::Recording.respond_to?(:unscoped)
 
         RecordingStudio::Recording.unscoped.where(id: ids).includes(:recordable, :parent_recording).to_a
+      rescue StandardError
+        []
       end
     end
   end

@@ -89,22 +89,126 @@ class DependentLookupParityTest < ActiveSupport::TestCase
     assert_operator single_loads, :<=, nodes.size, "single=#{single_loads} nodes=#{nodes.size}"
   end
 
+  test "a manager that is not an access recording stays denied" do
+    actor = create_user("lookup-parity-not-access@example.com")
+    _manager, grant = grant_dependent(actor: actor, role: :view, manager_role: :edit)
+    point_at(grant, @folder)
+
+    assert_parity actor, @folder, nil
+  end
+
+  test "a dangling or hard deleted manager stays denied" do
+    deleted = create_user("lookup-parity-deleted@example.com")
+    dangling = create_user("lookup-parity-dangling@example.com")
+    manager, = grant_dependent(actor: deleted, role: :view, manager_role: :edit)
+    _kept, grant = grant_dependent(actor: dangling, role: :view, manager_role: :edit)
+    hard_delete_recording!(manager)
+    point_at(grant, Struct.new(:id).new(SecureRandom.uuid))
+
+    assert_nil RecordingStudio::Recording.unscoped.find_by(id: manager.id)
+    assert_parity deleted, @folder, nil
+    assert_parity dangling, @folder, nil
+  end
+
+  test "a broken middle hop in a chain of three stays denied" do
+    trashed_actor = create_user("lookup-parity-mid-trash@example.com")
+    revoked_actor = create_user("lookup-parity-mid-revoke@example.com")
+    off_root_actor = create_user("lookup-parity-mid-root@example.com")
+    trashed_middle = grant_three(trashed_actor)
+    revoked_middle = grant_three(revoked_actor)
+    off_root_middle = grant_three(off_root_actor)
+
+    trashed_middle.update_column(:trashed_at, Time.current)
+    revoke_manager!(revoked_middle)
+    off_root_middle.update_column(:root_recording_id, @other_root.id)
+
+    assert_parity trashed_actor, @folder, nil
+    assert_parity revoked_actor, @folder, nil
+    assert_parity off_root_actor, @folder, nil
+  end
+
+  test "a trashed grant stays denied" do
+    actor = create_user("lookup-parity-trashed-grant@example.com")
+    _manager, grant = grant_dependent(actor: actor, role: :view, manager_role: :edit)
+    grant.update_column(:trashed_at, Time.current)
+
+    assert RecordingStudio::Recording.unscoped.find(grant.id).trashed_at
+    assert_parity actor, @folder, nil
+  end
+
+  test "a denied edit or admin dependent stays denied for view edit and admin" do
+    edit_actor = create_user("lookup-parity-denied-edit@example.com")
+    admin_actor = create_user("lookup-parity-denied-admin@example.com")
+    edit_manager, = grant_dependent(actor: edit_actor, role: :edit, manager_role: :admin)
+    admin_manager, = grant_dependent(actor: admin_actor, role: :admin, manager_role: :admin)
+    edit_manager.update_column(:trashed_at, Time.current)
+    admin_manager.update_column(:trashed_at, Time.current)
+
+    assert_parity edit_actor, @folder, nil
+    assert_parity admin_actor, @folder, nil
+  end
+
+  test "child list membership matches the per row role" do
+    actor = create_user("lookup-parity-children@example.com")
+    kept = add_folder("Kept child")
+    dropped = add_folder("Dropped child")
+    dropped_manager, = grant_dependent(actor: actor, role: :view, manager_role: :edit, parent: dropped)
+    grant_dependent(actor: actor, role: :view, manager_role: :edit, parent: kept)
+    dropped_manager.update_column(:trashed_at, Time.current)
+
+    assert_parity actor, kept, :view
+    assert_parity actor, dropped, nil
+
+    listed = RecordingStudioAccessible.recordings_for(actor: actor, parent_recording: @root).pluck(:id).sort
+    children = RecordingStudio::Recording.where(parent_recording_id: @root.id).to_a
+    by_lookup = children.select { |child| RecordingStudioAccessible.role_for(actor: actor, recording: child) }.map(&:id).sort
+    by_row = children.select { |child| role_without_preload(actor, child) }.map(&:id).sort
+
+    assert_equal by_row, by_lookup, "child roles diverged"
+    assert_equal by_row, listed, "child list diverged from the per row role"
+    assert_equal [kept.id], listed
+  end
+
+  test "manager preload issues one query per dependency hop" do
+    actor = create_user("lookup-parity-hops@example.com")
+    top = grant_on(@folder, actor: create_user("lookup-parity-hop-top@example.com"), role: :admin)
+    mid = grant_on(@folder, actor: create_user("lookup-parity-hop-mid@example.com"), role: :edit, depends_on: top)
+    low = grant_on(@folder, actor: create_user("lookup-parity-hop-low@example.com"), role: :edit, depends_on: mid)
+    grant_on(@folder, actor: actor, role: :view, depends_on: low)
+    manager_ids = [low.id, mid.id, top.id]
+
+    assert_parity actor, @folder, :view
+    events = sql_events_during { RecordingStudioAccessible.role_for(actor: actor, recording: @folder) }
+    loads = events.count { |payload| manager_preload?(payload, manager_ids) }
+    detail = events.map { |payload| [payload[:sql].to_s.squish, bind_text(payload)].join(" ") }
+                   .grep(/recording_studio_recordings/).join("\n")
+
+    assert_equal manager_ids.size, loads, detail
+  end
+
   private
 
   def assert_parity(actor, recording, expected)
     via_lookup = RecordingStudioAccessible.role_for(actor: actor, recording: recording)
     via_row = role_without_preload(actor, recording)
-    if expected.nil?
-      assert_nil via_lookup, actor.email
-      assert_nil via_row, actor.email
+    detail = "#{actor.email} lookup=#{via_lookup.inspect} row=#{via_row.inspect}"
+    if via_lookup.nil? || via_row.nil?
+      assert_nil via_lookup, detail
+      assert_nil via_row, detail
     else
-      assert_equal expected, via_lookup, actor.email
-      assert_equal via_row, via_lookup, actor.email
+      assert_equal via_row, via_lookup, detail
+    end
+    if expected.nil?
+      assert_nil via_lookup, detail
+    else
+      assert_equal expected, via_lookup, detail
     end
     if expected
       assert RecordingStudioAccessible.authorized?(actor: actor, recording: recording, role: expected), actor.email
     else
-      refute RecordingStudioAccessible.authorized?(actor: actor, recording: recording, role: :view), actor.email
+      %i[view edit admin].each do |role|
+        refute RecordingStudioAccessible.authorized?(actor: actor, recording: recording, role: role), actor.email
+      end
     end
   end
 
@@ -145,6 +249,25 @@ class DependentLookupParityTest < ActiveSupport::TestCase
     top = grant_on(@folder, actor: holder, role: :admin)
     middle = grant_on(@folder, actor: middle_actor, role: :edit, depends_on: top)
     grant_on(@folder, actor: actor, role: :view, depends_on: middle)
+  end
+
+  def grant_three(actor)
+    holder = create_user("lookup-parity-three-holder-#{actor.email}")
+    middle_actor = create_user("lookup-parity-three-middle-#{actor.email}")
+    top = grant_on(@folder, actor: holder, role: :admin)
+    middle = grant_on(@folder, actor: middle_actor, role: :edit, depends_on: top)
+    grant_on(@folder, actor: actor, role: :view, depends_on: middle)
+    middle
+  end
+
+  def add_folder(name)
+    folder = Folder.create!(workspace: @workspace, name: name, summary: name, position: 0)
+    create_child_recording(recordable: folder, parent_recording: @root)
+  end
+
+  def hard_delete_recording!(recording)
+    RecordingStudio::Event.where(recording_id: recording.id).delete_all
+    recording.delete
   end
 
   def grant_cycle(actor:)
@@ -205,18 +328,37 @@ class DependentLookupParityTest < ActiveSupport::TestCase
   end
 
   def sql_during
+    sql_events_during { yield }.map { |payload| payload[:sql].to_s.squish }
+  end
+
+  def sql_events_during
     ActiveRecord::Base.connection.clear_query_cache
-    sql = []
+    events = []
     callback = lambda do |*args|
       payload = ActiveSupport::Notifications::Event.new(*args).payload
       next if payload[:cached] || payload[:name] == "SCHEMA" || payload[:name] == "TRANSACTION"
 
-      sql << payload[:sql].to_s.squish
+      events << payload
     end
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
       ActiveRecord::Base.cache { yield }
     end
-    sql
+    events
+  end
+
+  def manager_preload?(payload, manager_ids)
+    sql = payload[:sql].to_s.squish
+    return false unless sql.include?('"recording_studio_recordings"')
+    return false unless sql.include?('"id" =') || sql.include?('"id" IN')
+    return false if sql.include?("LIMIT") || sql.include?("trashed_at")
+
+    text = "#{sql} #{bind_text(payload)}"
+    manager_ids.any? { |id| text.include?(id) }
+  end
+
+  def bind_text(payload)
+    values = payload[:type_casted_binds].presence || payload[:binds]
+    Array(values).flatten.map { |value| value.respond_to?(:value_for_database) ? value.value_for_database.to_s : value.to_s }.join(" ")
   end
 
   def single_recording_load?(statement)
