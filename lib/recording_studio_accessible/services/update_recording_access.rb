@@ -62,6 +62,7 @@ module RecordingStudioAccessible
         return failure(copy("errors.access_recording_invalid")) unless valid_access_recording_for_parent?(recording: @recording,
                                                                                                           access_recording: @access_recording)
         return failure(copy("errors.role_invalid")) unless valid_role?
+        return failure(copy("errors.actor_not_eligible")) if promoted_ineligible_actor?
         return failure(copy("errors.role_exceeds_manager")) unless existing_grant_within_manager?
         return failure(copy("errors.role_exceeds_manager")) unless role_within_manager?
 
@@ -101,6 +102,26 @@ module RecordingStudioAccessible
 
       def valid_role?
         RecordingStudioAccessible.role_valid_for?(@recording, @role)
+      end
+
+      def promoted_ineligible_actor?
+        return false unless promoted_role?
+
+        !RecordingStudioAccessible.access_actor_eligible?(@actor)
+      end
+
+      def promoted_role?
+        current = current_role
+        return false if current.blank? || current == @role
+
+        RecordingStudioAccessible::RoleRegistry.meets?(@recording, @role, current)
+      end
+
+      def current_role
+        recordable = @access_recording.recordable if @access_recording.respond_to?(:recordable)
+        return unless recordable.respond_to?(:role)
+
+        recordable.role.to_s.strip
       end
 
       def role_within_manager?

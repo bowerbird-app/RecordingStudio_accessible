@@ -6,6 +6,8 @@ module RecordingStudioAccessible
       private
 
       def grant_known_actor(actor, manager)
+        return invite_unknown(manager) unless RecordingStudioAccessible.access_actor_eligible?(actor)
+
         grant = grant_and_close_invitation(actor, manager)
         return grant unless grant&.success?
 

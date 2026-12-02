@@ -25,6 +25,7 @@ module RecordingStudioAccessible
         access_management_authorizer
         access_management_copy
         before_access_grant
+        access_actor_eligible
         access_request_submitted_notifier
         access_request_denied_notifier
         access_request_index_recordings

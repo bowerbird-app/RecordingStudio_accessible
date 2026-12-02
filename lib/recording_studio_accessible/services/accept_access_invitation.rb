@@ -32,6 +32,7 @@ module RecordingStudioAccessible
         return copy("errors.invitation_not_found") if @invitation.nil?
         return copy("flashes.sign_in_to_accept") if @actor.nil?
         return copy("errors.invitation_wrong_email") unless actor_matches?
+        return copy("errors.actor_not_eligible") unless actor_eligible?
 
         nil
       end
@@ -47,6 +48,9 @@ module RecordingStudioAccessible
 
       def accept_locked
         return failure(copy("errors.invitation_wrong_email")) unless actor_matches?
+
+        @actor.reload if @actor.respond_to?(:reload)
+        return failure(copy("errors.actor_not_eligible")) unless actor_eligible?
         return accept_existing if @invitation.accepted?
         return failure(copy("errors.invitation_revoked")) if @invitation.revoked?
         return failure(copy("errors.invitation_expired")) unless @invitation.acceptable?
@@ -87,6 +91,10 @@ module RecordingStudioAccessible
           actor: @actor,
           email: @invitation.email
         )
+      end
+
+      def actor_eligible?
+        RecordingStudioAccessible.access_actor_eligible?(@actor)
       end
     end
   end

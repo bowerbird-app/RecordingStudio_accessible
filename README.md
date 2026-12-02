@@ -103,6 +103,40 @@ checks. A denied actor stays denied when the callable raises. `false` renders
 the screen with no document layout. Access-request modal frames still render
 without a document layout, and they do not call the layout callable.
 
+## Actor eligibility
+
+`config.access_actor_eligible` decides whether an actor may hold or request access. The callable receives that actor and must return exactly true. The default returns true, so a host that never sets it keeps today's grants, requests, invitations, and first-owner bootstrap.
+
+```ruby
+RecordingStudioAccessible.configure do |config|
+  config.access_actor_eligible = ->(actor) { actor.eligible_for_access? }
+end
+
+RecordingStudioAccessible.access_actor_eligible?(actor)
+```
+
+The callable must return exactly `true`. A truthy value that is not `true`, such as `1`, `"yes"`, or the actor, is ineligible. So are `false`, `nil`, a value that does not respond to `call`, and a raised error. A raise is logged at warn with the actor's class and id, and the actor is ineligible. The gem does not inspect the actor. The host owns the rule.
+
+The check runs on the write, and it fails closed:
+
+| Write | What an ineligible actor gets |
+| --- | --- |
+| `request_access` | `errors.actor_not_eligible` |
+| `grant_access`, including access-request approval and `grant_self_delegated_access` | `errors.actor_not_eligible` |
+| `accept_access_invitation` | `errors.actor_not_eligible` |
+| `bootstrap_owner_access!` | `errors.actor_not_eligible` |
+| `update_access` when the new role outranks the current one | `errors.actor_not_eligible` |
+
+There is no bootstrap exemption. The message is "Actor is not eligible for access". `update_access` still allows a downgrade and a same-role save for an ineligible actor. `revoke_access` does not call the hook.
+
+`invite_access` still grants immediately when the email matches an eligible actor. When that actor is ineligible, it does not grant. It stores and sends an invitation, the same path as an email with no actor. Accepting the invitation runs the check again. The mounted manage-access form does the same for a resolved ineligible actor: it sends the invitation, and the notice is "Invitation sent."
+
+`role_for`, `authorized?`, and `allowed?` do not call the hook. An actor who already holds access keeps that read when the hook later returns false.
+
+`AccessCreationContext.allow`, a direct `RecordingStudio.record` write of an Access row, and `AccessGrantIntegrity` repair bypass this check by design. They are not the grant API.
+
+`before_access_grant` is a separate hook. It can still refuse a grant the eligibility check allowed, and it still does not run on bootstrap.
+
 ## Admin check
 
 An admin is a person who holds a role on one root recording. Set that recording with `config.admin_root_resolver`. Other Recording Studio gems call `admin?` instead of resolving the root themselves.
@@ -496,6 +530,12 @@ this addon is loaded. Host applications should use
 #### Upgrading to 0.63.0
 
 No Accessible migration. No public API change. `role_for` and `authorized?` still return the same role. Dependent grants load their manager recordings, access rows, and parent recordings once per hop.
+
+#### Upgrading to 0.64.0
+
+No Accessible migration. Leave `config.access_actor_eligible` unset and every actor stays eligible. `role_for` and `authorized?` are unchanged. Hosts that copy locale files should add `errors.actor_not_eligible`.
+
+See [Actor eligibility](#actor-eligibility).
 
 #### Upgrading to 0.62.0
 
@@ -1439,7 +1479,8 @@ hook, so a direct POST is refused even when the page was shown.
 
 `bootstrap_owner_access!` writes through `create_access_recording` after its
 own lock. It does not call `before_access_grant`. A new workspace's first
-owner is never blocked by this hook.
+owner is never blocked by that hook. `access_actor_eligible` still applies.
+See [Actor eligibility](#actor-eligibility).
 
 The manage-access screens do not show a gate button. Screenshots of Share
 access with no gate UI: `docs/screenshots/grant-refused-share-390.png` and
@@ -1518,9 +1559,11 @@ raise result.error if result.failure?
 | A view or edit member granting a target a role at or below their own | `grant_self_delegated_access` |
 
 Bootstrap succeeds when the recording is persisted, `:accessible` is enabled on
-its recordable type, the actor type is allowlisted, and there are zero active
-direct Access children (or the only grant is already this actor as `:admin`,
-which is treated as an idempotent success). It always creates role `:admin`.
+its recordable type, the actor type is allowlisted, `access_actor_eligible`
+returns true, and there are zero active direct Access children (or the only
+grant is already this actor as `:admin`, which is treated as an idempotent
+success). It always creates role `:admin`. An ineligible actor is rejected
+before that idempotent success. See [Actor eligibility](#actor-eligibility).
 
 Allowed recording shapes:
 
