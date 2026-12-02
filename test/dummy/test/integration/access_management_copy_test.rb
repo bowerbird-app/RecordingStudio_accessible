@@ -26,6 +26,7 @@ class AccessManagementCopyTest < ActionDispatch::IntegrationTest
     RecordingStudioAccessible.configuration.access_management_copy = nil
     sign_in @admin
 
+    pending_request_for(@teams_recording)
     get accesses_path(@teams_recording)
 
     assert_response :success
@@ -43,6 +44,8 @@ class AccessManagementCopyTest < ActionDispatch::IntegrationTest
     end
     sign_in @admin
 
+    pending_request_for(@teams_recording)
+    pending_request_for(@other_recording)
     get accesses_path(@teams_recording), params: { title: "Hacked" }
 
     assert_response :success
@@ -90,6 +93,7 @@ class AccessManagementCopyTest < ActionDispatch::IntegrationTest
     end
     sign_in @admin
 
+    pending_request_for(@teams_recording)
     get accesses_path(@teams_recording)
 
     assert_response :success
@@ -141,6 +145,14 @@ class AccessManagementCopyTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def pending_request_for(recording)
+    email = "copy-requester-#{recording.id}@example.com"
+    actor = User.find_by(email: email) ||
+            User.create!(email: email, password: "Password", password_confirmation: "Password")
+    result = RecordingStudioAccessible.request_access(recording: recording, actor: actor, message: "Need in")
+    assert result.success?, result.error
+  end
 
   def accesses_path(recording)
     "/recording_studio_accessible/recordings/#{recording.id}/accesses"

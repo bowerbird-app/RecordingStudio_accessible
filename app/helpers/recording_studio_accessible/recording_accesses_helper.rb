@@ -61,12 +61,16 @@ module RecordingStudioAccessible
     end
 
     def render_access_people_list(recording, rows, include_actor_type: false)
-      render FlatPack::List::Component.new(layout: :items, divider: true, class: "min-w-0") do
-        safe_join(
-          Array(rows).map do |row|
-            render_access_person_item(recording, row, include_actor_type: include_actor_type)
+      render FlatPack::Grid::Component.new(cols: 2) do
+        render FlatPack::Card::Component.new(border: :default, padding: :none) do
+          render FlatPack::List::Component.new(layout: :items, divider: true, class: "min-w-0") do
+            safe_join(
+              Array(rows).map do |row|
+                render_access_person_item(recording, row, include_actor_type: include_actor_type)
+              end
+            )
           end
-        )
+        end
       end
     end
 

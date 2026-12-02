@@ -6,28 +6,26 @@
      anchor_href: recording_access_anchor_url
    ) %>
 <% recording_studio_page_nav_right do %>
-  <%= render FlatPack::ButtonGroup::Component.new(variant: :outlined) do |group| %>
+  <%= render FlatPack::ButtonGroup::Component.new(variant: :outlined, collapse: :menu) do |group| %>
     <% group.button(
          FlatPack::Button::Component.new(
            text: access_management_t("manage.add"),
            href: new_recording_access_path_with_back_url(@recording),
-           style: :default,
+           style: :ghost,
            size: :sm
-         ),
-         overflow: true
+         )
        ) %>
-    <% requests_label = access_management_t("requests.list_title") %>
     <% pending_requests = @pending_access_requests_count.to_i %>
-    <% requests_label = "#{requests_label} #{pending_requests}" if pending_requests.positive? %>
-    <% group.button(
-         FlatPack::Button::Component.new(
-           text: requests_label,
-           href: recording_access_requests_path(@recording),
-           style: :default,
-           size: :sm
-         ),
-         overflow: true
-       ) %>
+    <% if pending_requests.positive? %>
+      <% group.button(
+           FlatPack::Button::Component.new(
+             text: "#{access_management_t("requests.list_title")} #{pending_requests}",
+             href: recording_access_requests_path(@recording),
+             style: :ghost,
+             size: :sm
+           )
+         ) %>
+    <% end %>
   <% end %>
 <% end %>
 

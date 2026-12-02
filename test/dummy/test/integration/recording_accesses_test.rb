@@ -39,19 +39,11 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "Integration Workspace"
     assert_includes @response.body, @editor.email
     assert_includes @response.body, "+ Access"
-    add_access = top_nav_action("+ Access")
-    requests = top_nav_action("Access requests")
-    assert_equal "+ Access", add_access.text.squish
-    assert_includes add_access["class"].to_s, "fp-menu-row"
+    assert_manage_access_actions([ "+ Access" ])
+    add_access = manage_access_row_action("+ Access")
     assert_nil add_access.at_css("svg")
-    assert_equal "Access requests", requests.text.squish
-    assert_includes requests["class"].to_s, "fp-menu-row"
-    assert_nil requests.at_css('[class*="badge-primary"]')
-    assert_nil top_nav_right.at_css(".fp-button-group-menu")
-    refute_nil top_nav_right.at_css(".fp-button-group")
-    assert_manage_access_overflow_split(add_access: add_access, requests: requests)
+    refute_includes @response.body, "Access requests"
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
-    assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
     assert_includes @response.body, @admin.email
     assert_includes @response.body, "Integration Workspace"
     refute_includes @response.body, "People with access"
@@ -90,6 +82,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     refute_includes @response.body, "Other people with access"
     refute_includes @response.body, "other-people-with-access"
     refute_includes @response.body, "Access point"
+    assert_people_list_in_first_column(people_list_for(@editor.email))
   end
 
   test "folder recording access page is available when the recordable has opted in" do
@@ -116,6 +109,10 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
       anchor_url: "/"
     )
     assert_includes @response.body, "href=\"#{CGI.escapeHTML(expected_manage_access_path)}\""
+    inherited_list = people_list_for(@admin.email)
+    assert_people_list_in_first_column(inherited_list)
+    assert_inherited_heading_outside_list_card(inherited_list)
+    assert_empty_direct_access_card
 
     post recording_accesses_path, params: {
       access: {
@@ -125,6 +122,40 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :redirect
+  end
+
+  test "manage access wraps direct and inherited people lists in first-column cards" do
+    sign_in @admin
+
+    direct_people = [
+      create_user("direct-one@admin.com"),
+      create_user("direct-two@admin.com"),
+      create_user("direct-three@admin.com")
+    ]
+    direct_people.each { |person| grant_access(person, :view, @folder_recording) }
+
+    get recording_accesses_path
+
+    assert_response :success
+    refute_includes @response.body, "No direct access yet"
+
+    direct_list = people_list_for(direct_people.first.email)
+    inherited_list = people_list_for(@admin.email)
+    refute_equal direct_list, inherited_list
+
+    direct_people.each do |person|
+      assert_includes direct_list.text, person.email
+    end
+    assert_equal 3, direct_list.css("li[role='listitem']").size
+
+    [ @admin, @editor, @viewer ].each do |person|
+      assert_includes inherited_list.text, person.email
+    end
+    assert_operator inherited_list.css("li[role='listitem']").size, :>=, 2
+
+    assert_people_list_in_first_column(direct_list)
+    assert_people_list_in_first_column(inherited_list)
+    assert_inherited_heading_outside_list_card(inherited_list)
   end
 
   test "recording access page anchor falls back to back_url when anchor_url is missing" do
@@ -191,34 +222,37 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get root_recording_accesses_path
 
     assert_response :success
-    requests = top_nav_action("Access requests")
-    add_access = top_nav_action("+ Access")
-    assert_equal "+ Access", add_access.text.squish
-    assert_nil top_nav_right.at_css(".fp-button-group-menu")
-    assert_manage_access_overflow_split(add_access: add_access, requests: requests)
-    assert_equal "Access requests 1", requests.text.squish
+    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    requests = manage_access_row_action("Access requests")
     assert_nil requests.at_css('[class*="badge-primary"]')
+    assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
 
     get recording_accesses_path
 
     assert_response :success
-    folder_requests = top_nav_action("Access requests")
-    assert_equal "Access requests 1", folder_requests.text.squish
-    assert_nil folder_requests.at_css('[class*="badge-primary"]')
+    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
   end
 
-  test "manage access parks access requests and plus access in overflow" do
+  test "manage access shows add and requests in the row and the phone menu" do
     sign_in @admin
+
+    pending = RecordingStudioAccessible.request_access(
+      recording: @root_recording, actor: @new_user, message: "Need the workspace"
+    )
+    assert pending.success?, pending.error
 
     get root_recording_accesses_path
 
     assert_response :success
-    add_access = top_nav_action("+ Access")
-    requests = top_nav_action("Access requests")
-    assert_manage_access_overflow_split(add_access: add_access, requests: requests)
+    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    add_access = manage_access_row_action("+ Access")
+    requests = manage_access_menu_action("Access requests")
+    assert_includes add_access["class"].to_s, "fp-button"
     assert_includes requests["class"].to_s, "fp-menu-row"
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
     assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
+    assert_includes @response.body, "@media (min-width: 768px)"
+    assert_includes @response.body, "data-collapse-at=\"768\""
   end
 
   test "recording access page add access links preserve stable back_url and anchor_url" do
@@ -629,33 +663,79 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
       flunk("expected the top nav right slot")
   end
 
-  def top_nav_action(label)
-    top_nav_right.css("a").find { |link| link.text.squish.include?(label) } ||
-      flunk("expected #{label} in the top nav right slot")
+  def manage_access_row_action(label)
+    row = top_nav_right.at_css(".fp-button-group-menu__row") ||
+      flunk("expected the button group row")
+    row.css("a").find { |link| link.text.squish.include?(label) } ||
+      flunk("expected #{label} in the button group row")
   end
 
-  def assert_manage_access_overflow_split(add_access:, requests:)
-    overflow = top_nav_right.at_css(".fp-button-group__overflow") ||
-      flunk("expected the ButtonGroup overflow menu")
-    group = top_nav_right.at_css(".fp-button-group") ||
-      flunk("expected the outlined ButtonGroup")
+  def manage_access_menu_action(label)
+    panel = top_nav_right.at_css(".fp-button-group-menu__panel") ||
+      flunk("expected the button group menu")
+    panel.css("a.fp-menu-row").find { |link| link.text.squish.include?(label) } ||
+      flunk("expected #{label} in the button group menu")
+  end
 
-    overflow_labels = overflow.css("a.fp-menu-row").map { |link| link.text.squish }
-    row_labels = group.css("a").reject { |link|
-      link.ancestors.any? { |node| node["class"].to_s.include?("fp-button-group__overflow") }
-    }.map { |link| link.text.squish }
+  def assert_manage_access_actions(labels)
+    menu = top_nav_right.at_css(".fp-button-group-menu") ||
+      flunk("expected the collapsing button group")
+    assert_equal "768", menu["data-collapse-at"]
+    assert menu.at_css(".fp-button-group-menu__trigger")
+    assert_nil menu.at_css(".fp-button-group__overflow")
 
-    assert_includes overflow_labels, add_access.text.squish
-    assert overflow_labels.any? { |label| label.include?("Access requests") },
-           "expected Access requests in the ButtonGroup overflow"
-    refute row_labels.any? { |label| label.include?("Access requests") }
-    refute_includes row_labels, add_access.text.squish
-    assert_includes add_access["class"].to_s, "fp-menu-row"
-    assert_includes requests["class"].to_s, "fp-menu-row"
+    row_links = menu.at_css(".fp-button-group-menu__row").css("a")
+    row_labels = row_links.map { |link| link.text.squish }
+    panel_labels = menu.at_css(".fp-button-group-menu__panel").css("a.fp-menu-row").map { |link| link.text.squish }
+
+    assert_equal labels, row_labels
+    assert_equal labels, panel_labels
+    row_links.each { |link| assert_equal "ghost", link["data-fp-style"] }
   end
 
   def people_access_row(email)
     Nokogiri::HTML(@response.body).css("li[role='listitem']").find { |row| row.text.include?(email) } ||
       flunk("expected a people-with-access row for #{email}")
+  end
+
+  def people_list_for(email)
+    Nokogiri::HTML(@response.body).css("ul.flat-pack-list-divided").find { |list| list.text.include?(email) } ||
+      flunk("expected a people list containing #{email}")
+  end
+
+  def assert_people_list_in_first_column(list)
+    assert_includes list["class"].to_s, "flat-pack-list-divided"
+
+    card = list.ancestors.find { |node| node["class"].to_s.split.include?("fp-card") }
+    assert card, "expected the people list inside a card"
+    classes = card["class"].to_s.split
+    assert_includes classes, "border"
+    assert_includes classes, "border-[var(--card-border-color)]"
+    refute_includes classes, "border-2"
+    assert_equal "none", card["data-fp-card-padding"]
+
+    grid = card.parent
+    grid_classes = grid["class"].to_s.split
+    assert_includes grid_classes, "grid"
+    assert_includes grid_classes, "grid-cols-1"
+    assert_includes grid_classes, "md:grid-cols-2"
+    assert_equal [ card ], grid.element_children.to_a
+  end
+
+  def assert_inherited_heading_outside_list_card(list)
+    heading = Nokogiri::HTML(@response.body).at_css("#other-people-with-access")
+    assert heading, "expected the other-people heading"
+    card = list.ancestors.find { |node| node["class"].to_s.split.include?("fp-card") }
+    refute_includes heading.ancestors, card
+  end
+
+  def assert_empty_direct_access_card
+    anchor = Nokogiri::HTML(@response.body).at_css("#no-direct-grants")
+    assert anchor, "expected the empty direct-access state"
+    card = anchor.ancestors.find { |node| node["class"].to_s.split.include?("fp-card") }
+    assert card, "expected the empty state inside its card"
+    assert_includes card["class"].to_s.split, "border-2"
+    assert_nil card.at_css("ul.flat-pack-list")
+    assert_nil card.ancestors.find { |node| node["class"].to_s.split.include?("md:grid-cols-2") }
   end
 end

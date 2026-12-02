@@ -1741,13 +1741,20 @@ Manage access lists each person as a Flatpack list item: a photo or user
 icon in the leading slot, name as the title, role on the subtitle, and
 the access actions dropdown as the trailing control. The subtitle does
 not repeat the email. Pending, expired, actor type, and inherited source
-stay on that line. Pending invitations always use the icon. Screenshots: `docs/screenshots/manage-access-index-390.png`
+stay on that line. Pending invitations always use the icon. Each list
+sits in the first column of a Flatpack grid (`cols: 2`, one column below
+`md` and two from `md` up) inside a card with the default border and no
+padding. The second column stays empty so the list stays about half the
+page on a wide screen. The empty-state card is separate and keeps its
+strong border. Screenshots: `docs/screenshots/manage-access-index-390.png`
 (phone), `docs/screenshots/manage-access-index-390-actions.png` (actions
 menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 
-`+ Access` and `Access requests` sit in the top-right outlined ButtonGroup
-overflow at every width. A pending count is appended to the Access requests
-label. The group does not use `collapse: :menu`. A host layout must render
+`+ Access` and `Access requests` use the ghost button style inside the
+top-right outlined ButtonGroup. `Access requests` joins the group when that
+recording has a pending request, and the count is part of the label. The
+group uses `collapse: :menu` (768px, the `md` breakpoint), so the row shows
+on a wide screen and the menu shows below that. A host layout must render
 `:page_nav_right`.
 
 `AccessInvitation` records pending intent for an email address. `RecordingStudio::Access` records authorization for a persisted actor. `authorized?` and `role_for` read access grants only.
