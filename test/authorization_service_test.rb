@@ -41,9 +41,11 @@ class AuthorizationServiceTest < Minitest::Test
     end
 
     RecordingStudio::Services::AccessResolver.stub(:new, ->(*) { flunk "resolver should not run" }) do
+      RecordingStudioAccessible::AuthorizationService.send(:run_before_for_batch, actor: :actor, recording: :open)
       allowed = RecordingStudioAccessible::AuthorizationService.send(
         :deliver_resolved_role, actor: :actor, recording: :open, role: :edit
       )
+      RecordingStudioAccessible::AuthorizationService.send(:run_before_for_batch, actor: :actor, recording: :blocked)
       blocked = RecordingStudioAccessible::AuthorizationService.send(
         :deliver_resolved_role, actor: :actor, recording: :blocked, role: :admin
       )
@@ -52,6 +54,8 @@ class AuthorizationServiceTest < Minitest::Test
       assert_nil blocked
     end
 
+    before_calls = seen.count { |entry| entry.first == :before }
+    assert_equal 2, before_calls
     assert_includes seen, [:around, RecordingStudioAccessible::AuthorizationService]
     assert_includes seen, [:before, RecordingStudioAccessible::AuthorizationService, {}]
     assert_includes seen, %i[after edit]

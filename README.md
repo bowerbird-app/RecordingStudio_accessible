@@ -531,7 +531,7 @@ this addon is loaded. Host applications should use
 
 No Accessible migration. `role_for` and `authorized?` are unchanged. `roles_for(recording)` still returns the declared role names.
 
-`roles_for(actor:, recordings:)` follows `role_for` for each recording, including `before_service`, `around_service`, and `after_service`. Two objects with the same id and different unsaved parent or root ids are nil. Lists longer than 100 recordings are read in chunks of 100. A failed shared read is logged with the error class and the actor's class and id, not the error message. See [Checking access](#checking-access).
+`roles_for(actor:, recordings:)` follows `role_for` for each distinct recording. `before_service` runs before the shared read. `around_service` and `after_service` run after it, once per distinct recording, with the role from that read. A raising hook, or an `around_service` hook that does not return a Result, raises out of `roles_for` the same way it raises out of `role_for`. Two objects with the same id and different unsaved parent or root ids are nil. Lists longer than 100 recordings are read in chunks of 100. A failed shared read is logged with the error class and the actor's class and id, not the error message. See [Checking access](#checking-access).
 
 #### Upgrading to 0.65.0
 
@@ -2038,9 +2038,15 @@ uses the single-recording walk for that recording only. If the shared read
 raises, every recording in that call is nil. The error log names the error
 class and the actor's class and id, and it leaves out the error message.
 
-The batch runs the same `AuthorizationService` hooks as `role_for`:
-`before_service`, `around_service`, and `after_service`, once per recording.
-A hook that changes `role_for` changes that recording's batch role the same way.
+The batch runs the same `AuthorizationService` hooks as `role_for`.
+`before_service` runs once per distinct recording before the shared read, so a
+hook that changes grants is visible to that read. `around_service` and
+`after_service` run after the read, once per distinct recording, with the role
+from the read. A second copy of the same id does not run the hooks again, and
+the hook does not see another copy's result. A hook that raises while
+`raise_on_error` is set raises out of `roles_for`. An `around_service` hook
+that does not return a service Result does too. Both raise the same way out of
+`role_for`.
 
 Two objects with the same id and different unsaved `parent_recording_id` or
 `root_recording_id` values are nil. They are left out of the read and out of

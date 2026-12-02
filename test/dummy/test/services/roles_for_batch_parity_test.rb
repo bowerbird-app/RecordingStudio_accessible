@@ -314,6 +314,71 @@ class RolesForBatchParityTest < ActiveSupport::TestCase
     end
   end
 
+  test "a role changing hook runs once for same id copies" do
+    root = owned_root("Roles For Hook Ladder")
+    folder = add_folder(root, "Ladder")
+    grant_on(folder, role: :view)
+    copy = RecordingStudio::Recording.find(folder.id)
+    ladder = { view: :edit, edit: :admin }
+    with_service_hooks(
+      around: lambda do |service, block|
+        result = block.call
+        next result unless service.is_a?(RecordingStudioAccessible::AuthorizationService)
+
+        upgraded = ladder[result.value]
+        upgraded ? service.send(:success, upgraded) : result
+      end
+    ) do
+      roles = roles_for([folder, copy])
+      assert_equal :edit, roles[folder]
+      assert_equal :edit, roles[copy]
+      assert_equal :edit, RecordingStudioAccessible.role_for(actor: @actor, recording: folder)
+    end
+  end
+
+  test "a before_service hook that revokes a grant is visible to the batch" do
+    root = owned_root("Roles For Hook Revoke")
+    via_single = add_folder(root, "Via role_for")
+    via_batch = add_folder(root, "Via roles_for")
+    single_grant = grant_on(via_single, role: :admin)
+    batch_grant = grant_on(via_batch, role: :admin)
+
+    with_service_hooks(before: revoke_grant_hook(single_grant)) do
+      assert_nil RecordingStudioAccessible.role_for(actor: @actor, recording: via_single)
+    end
+    with_service_hooks(before: revoke_grant_hook(batch_grant)) do
+      ActiveRecord::Base.connection.clear_query_cache
+      assert_nil roles_for([via_batch])[via_batch]
+    end
+  end
+
+  test "a raising before_service hook raises out of roles_for" do
+    root = owned_root("Roles For Hook Raise")
+    folder = add_folder(root, "Raised")
+    grant_on(folder, role: :admin)
+    hooks = RecordingStudioAccessible.configuration.hooks
+    hooks.raise_on_error = true
+    hooks.before_service { raise "hook failed" }
+
+    error = RecordingStudioAccessible::Hooks::HookError
+    assert_raises(error) { RecordingStudioAccessible.role_for(actor: @actor, recording: folder) }
+    assert_raises(error) { roles_for([folder]) }
+  ensure
+    hooks&.raise_on_error = false
+    hooks&.clear(:before_service)
+  end
+
+  test "a non result around_service hook raises out of roles_for" do
+    root = owned_root("Roles For Hook Result")
+    folder = add_folder(root, "Result")
+    grant_on(folder, role: :admin)
+
+    with_service_hooks(around: ->(*) {}) do
+      assert_raises(NoMethodError) { RecordingStudioAccessible.role_for(actor: @actor, recording: folder) }
+      assert_raises(NoMethodError) { roles_for([folder]) }
+    end
+  end
+
   test "custom roles match role_for across roots" do
     Folder.accessible_roles :view, :download, :edit, :admin
     kit_root = owned_root("Roles For Download Root")
@@ -421,6 +486,15 @@ class RolesForBatchParityTest < ActiveSupport::TestCase
 
   def roles_for(recordings)
     RecordingStudioAccessible.roles_for(actor: @actor, recordings: recordings)
+  end
+
+  def revoke_grant_hook(grant)
+    lambda do |service_class, _args|
+      next unless service_class == RecordingStudioAccessible::AuthorizationService
+      next if grant.trashed_at.present?
+
+      grant.update_column(:trashed_at, Time.current)
+    end
   end
 
   def with_service_hooks(before: nil, after: nil, around: nil)

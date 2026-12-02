@@ -32,11 +32,16 @@ module RecordingStudioAccessible
       success(resolver.meets?(@role))
     end
 
-    # Batch roles_for already resolved this recording. Hooks still run
-    # because deliver_resolved_role goes through call.
+    # The batch read already ran. before_service ran before that read.
     def use_resolved_role(role)
       @use_resolved_role = true
       @resolved_role = role
+    end
+
+    def finish_without_before
+      result = run_with_around_hooks
+      run_after_hooks(result)
+      result
     end
 
     def custom_role_closed?
@@ -47,10 +52,14 @@ module RecordingStudioAccessible
     class << self
       private
 
+      def run_before_for_batch(actor:, recording:)
+        new(actor: actor, recording: recording).send(:run_before_hooks)
+      end
+
       def deliver_resolved_role(actor:, recording:, role:)
         service = new(actor: actor, recording: recording)
         service.send(:use_resolved_role, role)
-        service.call.value
+        service.send(:finish_without_before).value
       end
     end
   end

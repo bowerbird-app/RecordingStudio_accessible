@@ -12,10 +12,12 @@ module RecordingStudioAccessible
   # the depth cap uses AccessPath for that recording only. AccessPath already
   # rescues TreeWalkError into the in-memory parent walk.
   #
-  # Each resolved recording then goes through AuthorizationService, so
-  # before_service, around_service, and after_service see the same call as
-  # role_for. The resolved role is what perform returns. The hook can still
-  # replace it.
+  # before_service runs once per distinct recording before that shared read,
+  # so a hook that changes grants is visible to the read. around_service and
+  # after_service then run once per distinct recording with the role from the
+  # read. The hook sees that role, not another copy's hook result. A raising
+  # hook, or an around_service hook that does not return a Result, raises out
+  # of this call the same way it raises out of role_for.
   #
   # Two objects with one id and different parent or root ids are nil. They
   # stay out of the read and out of the service hooks, so the last copy
@@ -53,10 +55,12 @@ module RecordingStudioAccessible
 
     def publish(list)
       ambiguous = AmbiguousRecordingIds.for(list)
-      roles = read_roles(list.reject { |recording| ambiguous.include?(recording) })
-      return denied(list) unless roles
+      resolvable = list.reject { |recording| ambiguous.include?(recording) }
+      run_befores(resolvable)
+      resolved = read_roles(resolvable)
+      return denied(list) unless resolved
 
-      deliver(list, roles, ambiguous)
+      deliver(list, resolved, ambiguous)
     end
 
     def read_roles(list)
@@ -70,20 +74,37 @@ module RecordingStudioAccessible
       nil
     end
 
-    def deliver(list, roles, ambiguous)
-      list.each { |recording| roles[recording] = delivered_role(recording, roles, ambiguous) }
-      roles
+    def run_befores(list)
+      each_distinct(list) do |recording|
+        AuthorizationService.send(:run_before_for_batch, actor: actor, recording: recording)
+      end
     end
 
-    def delivered_role(recording, roles, ambiguous)
+    def deliver(list, resolved, ambiguous)
+      hooked = {}
+      each_distinct(list) { |recording| hooked[recording] = hooked_role(recording, resolved, ambiguous) }
+      hooked
+    end
+
+    def hooked_role(recording, resolved, ambiguous)
       return if ambiguous.include?(recording)
 
       AuthorizationService.send(
         :deliver_resolved_role,
         actor: actor,
         recording: recording,
-        role: roles[recording]
+        role: resolved[recording]
       )
+    end
+
+    def each_distinct(list)
+      seen = {}
+      list.each do |recording|
+        next if seen[recording]
+
+        seen[recording] = true
+        yield recording
+      end
     end
 
     def roles_for_slice(list)
