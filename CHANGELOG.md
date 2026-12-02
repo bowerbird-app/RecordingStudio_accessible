@@ -8,12 +8,12 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - Manage access places each people list in the first column of a two-column grid from the `md` breakpoint up, and in a single column below that. The direct list and the other-people list each sit in their own card with the default border and no padding. The list rows, dividers, section titles, and empty state stay as they are.
-- `+ Access` sits in the outlined button group. `Access requests` joins that group when the recording has a pending request, with the count on the label. `collapse: :menu` shows the row from 768px up and the menu below that.
+- `+ Access` sits in the outlined button group as a ghost button. `Access requests` joins that group when the recording has a pending request, with the count on the label. `collapse: :menu` shows the row from 768px up and the menu below that.
 
 ### Upgrade notes
 - No Accessible migration. Grant checks, roles, and helper signatures are unchanged.
 - Hosts that call `render_access_people_list` get the card and the grid. A host view that builds the people list itself keeps that markup.
-- Hosts that copied the manage access index should set `collapse: :menu` on that button group and drop `overflow: true`. Render `Access requests` only when the pending count is positive. The count stays in the button text, so the phone menu shows it too.
+- Hosts that copied the manage access index should set `collapse: :menu` on that button group and drop `overflow: true`. Use `style: :ghost` on `+ Access` and `Access requests`. Render `Access requests` only when the pending count is positive. The count stays in the button text, so the phone menu shows it too.
 
 ## [0.65.1] - 2026-12-02
 

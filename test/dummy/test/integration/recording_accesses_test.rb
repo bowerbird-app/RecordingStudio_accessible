@@ -684,11 +684,13 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert menu.at_css(".fp-button-group-menu__trigger")
     assert_nil menu.at_css(".fp-button-group__overflow")
 
-    row_labels = menu.at_css(".fp-button-group-menu__row").css("a").map { |link| link.text.squish }
+    row_links = menu.at_css(".fp-button-group-menu__row").css("a")
+    row_labels = row_links.map { |link| link.text.squish }
     panel_labels = menu.at_css(".fp-button-group-menu__panel").css("a.fp-menu-row").map { |link| link.text.squish }
 
     assert_equal labels, row_labels
     assert_equal labels, panel_labels
+    row_links.each { |link| assert_equal "ghost", link["data-fp-style"] }
   end
 
   def people_access_row(email)

@@ -11,7 +11,7 @@
          FlatPack::Button::Component.new(
            text: access_management_t("manage.add"),
            href: new_recording_access_path_with_back_url(@recording),
-           style: :default,
+           style: :ghost,
            size: :sm
          )
        ) %>
@@ -21,7 +21,7 @@
            FlatPack::Button::Component.new(
              text: "#{access_management_t("requests.list_title")} #{pending_requests}",
              href: recording_access_requests_path(@recording),
-             style: :default,
+             style: :ghost,
              size: :sm
            )
          ) %>
