@@ -45,6 +45,7 @@ module RecordingStudioAccessible
         return failure(copy("errors.recording_required")) unless @recording
         return failure(copy("errors.actor_required")) unless persisted_actor?
         return failure(copy("errors.actor_type_not_allowed")) unless allowed_actor_type?
+        return failure(copy("errors.actor_not_eligible")) unless actor_eligible?
         return failure(copy("errors.role_invalid")) if rejected_role?
         return failure(copy("errors.message_too_long")) if message_too_long?
         return failure(copy("errors.action_too_long")) if action_too_long?
@@ -69,6 +70,10 @@ module RecordingStudioAccessible
 
       def allowed_actor_type?
         RecordingStudioAccessible.configuration.allowed_access_actor_type?(@actor)
+      end
+
+      def actor_eligible?
+        RecordingStudioAccessible.access_actor_eligible?(@actor)
       end
 
       def parent_allowed?

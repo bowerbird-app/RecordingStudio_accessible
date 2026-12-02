@@ -1,0 +1,51 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class AccessActorEligibleTest < Minitest::Test
+  def setup
+    @previous = RecordingStudioAccessible.configuration.access_actor_eligible
+  end
+
+  def teardown
+    RecordingStudioAccessible.configuration.access_actor_eligible = @previous
+  end
+
+  def test_default_reader_returns_true
+    actor = Object.new
+
+    assert_equal true, RecordingStudioAccessible.access_actor_eligible?(actor)
+    assert_equal true, RecordingStudioAccessible.access_actor_eligible?(nil)
+  end
+
+  def test_only_an_explicit_true_is_eligible
+    actor = Object.new
+    RecordingStudioAccessible.configuration.access_actor_eligible = ->(given) { given.equal?(actor) }
+
+    assert_equal true, RecordingStudioAccessible.access_actor_eligible?(actor)
+    assert_equal false, RecordingStudioAccessible.access_actor_eligible?(Object.new)
+  end
+
+  def test_false_nil_and_other_returns_are_ineligible
+    actor = :actor
+    [false, nil, 0, "", "yes", :yes, actor].each do |returned|
+      RecordingStudioAccessible.configuration.access_actor_eligible = ->(_actor) { returned }
+
+      assert_equal false, RecordingStudioAccessible.access_actor_eligible?(actor), "return #{returned.inspect}"
+    end
+  end
+
+  def test_a_raised_error_is_ineligible
+    RecordingStudioAccessible.configuration.access_actor_eligible = ->(_actor) { raise "boom" }
+
+    assert_equal false, RecordingStudioAccessible.access_actor_eligible?(:actor)
+  end
+
+  def test_a_missing_or_non_callable_hook_is_ineligible
+    RecordingStudioAccessible.configuration.access_actor_eligible = nil
+    assert_equal false, RecordingStudioAccessible.access_actor_eligible?(:actor)
+
+    RecordingStudioAccessible.configuration.access_actor_eligible = "always"
+    assert_equal false, RecordingStudioAccessible.access_actor_eligible?(:actor)
+  end
+end

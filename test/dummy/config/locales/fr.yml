@@ -133,6 +133,7 @@ fr:
         self_delegated_depends_on_invalid: "Le partage doit dépendre de votre propre accès ici."
         unexpected: "Un problème est survenu. Réessayez."
         actor_type_not_allowed: "Ce type de personne n’est pas autorisé pour l’accès"
+        actor_not_eligible: "Cette personne n’est pas éligible pour l’accès"
         actor_type_required: "Le type de personne est obligatoire"
         email_required: "L’e-mail est obligatoire"
         email_invalid: "L’e-mail n’est pas valide"

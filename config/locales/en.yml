@@ -93,6 +93,7 @@ en:
         self_delegated_depends_on_invalid: "The grant has to depend on your own access here."
         unexpected: "Something went wrong. Try again."
         actor_type_not_allowed: "Actor type is not allowed for access"
+        actor_not_eligible: "Actor is not eligible for access"
         actor_type_required: "Actor type is required"
         email_required: "Email is required"
         email_invalid: "Email is invalid"

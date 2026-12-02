@@ -146,6 +146,14 @@ RecordingStudioAccessible.configure do |config|
   #   { scope: "featured_in.teams" }
   # end
 
+  # Optional: whether an actor may hold or request access. The callable
+  # receives the actor and returns true or false. Leave it unset and every
+  # actor stays eligible. Only an explicit true is eligible. A raise is not.
+  # Reads (role_for, authorized?) do not call it. Bootstrap does.
+  # config.access_actor_eligible = lambda do |actor|
+  #   actor.eligible_for_access?
+  # end
+
   # Optional: refuse a grant the built-in checks would otherwise allow.
   # Default nil means no extra check. Raise GrantRefused to refuse. Do not
   # rescue other errors. Bootstrap of the first owner does not call this.

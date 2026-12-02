@@ -49,6 +49,7 @@ module RecordingStudioAccessible
         target_result = validate_bootstrap_target!
         return target_result unless target_result == true
         return failure(copy("errors.actor_type_not_allowed")) unless allowed_access_actor_type?
+        return failure(copy("errors.actor_not_eligible")) unless actor_eligible?
         return failure(copy("errors.role_invalid")) unless RecordingStudioAccessible.role_valid_for?(@recording, @role)
 
         true
@@ -160,6 +161,10 @@ module RecordingStudioAccessible
 
       def allowed_access_actor_type?
         RecordingStudioAccessible.configuration.allowed_access_actor_type?(@actor)
+      end
+
+      def actor_eligible?
+        RecordingStudioAccessible.access_actor_eligible?(@actor)
       end
 
       def service_args

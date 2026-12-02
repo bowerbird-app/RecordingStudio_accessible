@@ -12,6 +12,18 @@ All notable changes to this project will be documented in this file.
 ### Upgrade notes
 - No Accessible migration. No public API change. Access checks, roles, and grant outcomes are unchanged.
 
+## [0.63.0] - 2026-12-02
+
+### Added
+- `config.access_actor_eligible` takes an actor and returns true or false. The default returns true. `RecordingStudioAccessible.access_actor_eligible?(actor)` reads it. Only an explicit true is eligible. A raise, a non-callable, or any other return is ineligible.
+
+### Changed
+- `request_access`, `grant_access` (direct grants, self-delegated grants, and access-request approval), `accept_access_invitation`, and `bootstrap_owner_access!` reject an ineligible actor with `errors.actor_not_eligible`. Bootstrap has no exemption. `invite_access` does not grant a known actor who is ineligible. It sends the email invitation instead, and accept runs the check again. `role_for`, `authorized?`, and `allowed?` do not call the hook.
+
+### Upgrade notes
+- No Accessible migration. Leave `config.access_actor_eligible` unset and every actor stays eligible. Grants already written still read the same way.
+- Hosts that copy locale files should add `errors.actor_not_eligible` ("Actor is not eligible for access").
+
 ## [0.62.0] - 2026-11-30
 
 ### Changed

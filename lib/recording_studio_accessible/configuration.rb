@@ -88,6 +88,7 @@ module RecordingStudioAccessible
       @layout = nil
       @access_management_copy = nil
       @before_access_grant = nil
+      @access_actor_eligible = ->(_actor) { true }
       @hooks = Hooks.new
       @action_audiences = ActionAudiences.new
       @shared_item_resolver = nil

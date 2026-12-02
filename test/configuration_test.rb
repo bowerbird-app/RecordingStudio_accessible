@@ -34,6 +34,12 @@ class ConfigurationTest < Minitest::Test
     assert_nil @configuration.before_access_grant
   end
 
+  def test_access_actor_eligible_defaults_to_true_for_any_actor
+    assert_respond_to @configuration.access_actor_eligible, :call
+    assert_equal true, @configuration.access_actor_eligible.call(Object.new)
+    assert_equal true, @configuration.access_actor_eligible.call(nil)
+  end
+
   def test_access_management_copy_callable_receives_recording_and_controller
     seen = nil
     @configuration.access_management_copy = lambda do |recording:, controller:|

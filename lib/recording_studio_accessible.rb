@@ -244,4 +244,17 @@ module RecordingStudioAccessible
     def shared_with(actor:, cursor: nil) = SharedWith.page(actor:, cursor:)
   end
   extend SharedWithApi
+
+  # Only an explicit true is eligible. A raise or any other return is not.
+  module AccessActorEligibility
+    def access_actor_eligible?(actor)
+      callable = configuration.access_actor_eligible
+      return false unless callable.respond_to?(:call)
+
+      callable.call(actor) == true
+    rescue StandardError
+      false
+    end
+  end
+  extend AccessActorEligibility
 end
