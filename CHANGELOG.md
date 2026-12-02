@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - `roles_for(actor:, recordings:)` no longer keeps the last role when two objects share an id. If those objects differ on `parent_recording_id` or `root_recording_id`, each of them is nil. Copies that still share the same parent and root stay on the `role_for` result.
-- The batch runs `before_service` once per distinct recording before the shared read, so a hook that changes grants is visible to that read. `around_service` and `after_service` run after the read, once per distinct recording, with the role from the read. A same-id copy does not run the hooks again. A raising hook, or an `around_service` hook that does not return a Result, raises out of `roles_for` the same way it raises out of `role_for`. The ambiguous same-id copies above stay nil and do not run the hooks.
+- `before_service` runs for every distinct recording before the one shared read, so a hook that changes a grant or other authorization state is visible to every recording in that call, not only the recording whose hook just ran. If a hook needs the isolation of sequential `role_for`, it must not change grants or authorization state. `around_service` and `after_service` run after the read, once per distinct recording, with the role from the read. A same-id copy does not run the hooks again. A raising hook, or an `around_service` hook that does not return a Result, raises out of `roles_for` the same way it raises out of `role_for`. The ambiguous same-id copies above stay nil and do not run the hooks.
 - A failed shared read is logged at error with the error class and the actor's class and id. The log does not include the error message. Every recording in that call is still nil.
 - Lists longer than 100 recordings are read in chunks of 100. Each chunk is one ancestor query and one grant query. The role for each recording stays the same.
 - `test/dummy/script/benchmark_roles_for.rb` exits unless `RAILS_ENV` is development or test.
@@ -16,7 +16,7 @@ All notable changes to this project will be documented in this file.
 ### Upgrade notes
 - No Accessible migration. `role_for` and `authorized?` are unchanged. `roles_for(recording)` still returns the declared role names.
 - Hosts that pass two in-memory views of one recording id, with different parent or root ids, now get nil for that id.
-- Hosts with `AuthorizationService` hooks now see those hooks from `roles_for`, once per distinct recording. `before_service` runs before the shared read. A hook that raises, or an `around_service` hook that does not return a Result, raises out of `roles_for`.
+- Hosts with `AuthorizationService` hooks now see those hooks from `roles_for`, once per distinct recording. `before_service` runs for every distinct recording before the one shared read, so a hook that changes a grant or other authorization state is visible to every recording in that call, not only the recording whose hook just ran. If a hook needs the isolation of sequential `role_for`, it must not change grants or authorization state. A hook that raises, or an `around_service` hook that does not return a Result, raises out of `roles_for`.
 - A list longer than 100 recordings uses one ancestor query and one grant query per chunk of 100.
 
 ## [0.65.0] - 2026-12-02

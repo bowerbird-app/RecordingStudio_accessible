@@ -2039,11 +2039,14 @@ raises, every recording in that call is nil. The error log names the error
 class and the actor's class and id, and it leaves out the error message.
 
 The batch runs the same `AuthorizationService` hooks as `role_for`.
-`before_service` runs once per distinct recording before the shared read, so a
-hook that changes grants is visible to that read. `around_service` and
-`after_service` run after the read, once per distinct recording, with the role
-from the read. A second copy of the same id does not run the hooks again, and
-the hook does not see another copy's result. A hook that raises while
+`before_service` runs for every distinct recording before the one shared read,
+so a hook that changes a grant or other authorization state is visible to every
+recording in that call, not only the recording whose hook just ran. If a hook
+needs the isolation of sequential `role_for`, it must not change grants or
+authorization state. `around_service` and `after_service` run after the read,
+once per distinct recording, with the role from the read. A second copy of the
+same id does not run the hooks again, and the hook does not see another copy's
+result. A hook that raises while
 `raise_on_error` is set raises out of `roles_for`. An `around_service` hook
 that does not return a service Result does too. Both raise the same way out of
 `role_for`.
