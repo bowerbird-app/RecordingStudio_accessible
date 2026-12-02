@@ -20,9 +20,9 @@ module RecordingStudioAccessible
     def create
       actor_resolution = selected_actor_resolution
 
-      if actor_resolution.actor
+      if grant_resolved_actor?(actor_resolution)
         create_access_for_resolved_actor(actor_resolution)
-      elsif actor_resolution.status == :unresolved
+      elsif actor_resolution.actor || actor_resolution.status == :unresolved
         create_access_invitation
       else
         handle_missing_actor_resolution(actor_resolution)
@@ -159,6 +159,11 @@ module RecordingStudioAccessible
         role: access_params[:role],
         manager_actor: current_actor
       )
+    end
+
+    def grant_resolved_actor?(actor_resolution)
+      actor = actor_resolution.actor
+      actor.present? && RecordingStudioAccessible.access_actor_eligible?(actor)
     end
 
     def missing_actor_error

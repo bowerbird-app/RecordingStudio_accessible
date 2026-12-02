@@ -283,6 +283,109 @@ class AccessActorEligibleTest < ActiveSupport::TestCase
     assert_equal :view, RecordingStudioAccessible.role_for(actor: @eligible, recording: @recording)
   end
 
+  test "update_access blocks an upgrade and allows a downgrade for an ineligible actor" do
+    allow_only(@manager, @eligible, @ineligible)
+    view_grant = RecordingStudioAccessible.grant_access(
+      recording: @recording, actor: @ineligible, role: :view, manager_actor: @manager
+    )
+    edit_grant = RecordingStudioAccessible.grant_access(
+      recording: @recording, actor: @eligible, role: :edit, manager_actor: @manager
+    )
+    assert view_grant.success?, view_grant.error
+    assert edit_grant.success?, edit_grant.error
+    allow_only(@manager)
+
+    upgraded = RecordingStudioAccessible.update_access(
+      recording: @recording, access_recording: view_grant.value, role: :edit, manager_actor: @manager
+    )
+    same = RecordingStudioAccessible.update_access(
+      recording: @recording, access_recording: view_grant.value, role: :view, manager_actor: @manager
+    )
+    downgraded = RecordingStudioAccessible.update_access(
+      recording: @recording, access_recording: edit_grant.value, role: :view, manager_actor: @manager
+    )
+
+    assert upgraded.failure?
+    assert_equal INELIGIBLE, upgraded.error
+    assert_equal "view", view_grant.value.reload.recordable.role
+    assert same.success?, same.error
+    assert_equal "view", same.value.recordable.role
+    assert downgraded.success?, downgraded.error
+    assert_equal "view", downgraded.value.recordable.role
+    assert_equal :view, RecordingStudioAccessible.role_for(actor: @eligible, recording: @recording)
+    assert_equal :view, RecordingStudioAccessible.role_for(actor: @ineligible, recording: @recording)
+  end
+
+  test "grant_self_delegated_access rejects an ineligible actor" do
+    editor = create_user("eligibility-delegate-editor@example.com")
+    editor_grant = create_direct_access_recording(actor: editor, role: :edit, parent_recording: @recording)
+    allow_only(@manager, editor)
+
+    assert_no_difference -> { RecordingStudio::Access.count } do
+      result = RecordingStudioAccessible.grant_self_delegated_access(
+        recording: @recording,
+        actor: @ineligible,
+        role: :view,
+        manager_actor: editor,
+        depends_on: editor_grant
+      )
+
+      assert result.failure?
+      assert_equal INELIGIBLE, result.error
+    end
+    refute RecordingStudioAccessible.authorized?(actor: @ineligible, recording: @recording, role: :view)
+  end
+
+  test "accept reloads the actor when eligibility flips before the lock" do
+    invitation = invite_then_create("eligibility-flip@example.com")
+    actor = User.find_by!(email: "eligibility-flip@example.com")
+    checks = 0
+    RecordingStudioAccessible.configuration.access_actor_eligible = lambda do |given|
+      checks += 1
+      if checks == 1
+        User.where(id: given.id).update_all(updated_at: 1.day.from_now)
+        true
+      else
+        given.updated_at <= Time.current
+      end
+    end
+
+    assert_no_difference -> { RecordingStudio::Access.count } do
+      result = RecordingStudioAccessible.accept_access_invitation(invitation: invitation, actor: actor)
+
+      assert result.failure?
+      assert_equal INELIGIBLE, result.error
+    end
+    assert_nil invitation.reload.accepted_at
+    assert_operator checks, :>=, 2
+    refute RecordingStudioAccessible.authorized?(actor: actor, recording: @recording, role: :view)
+  end
+
+  test "an open invitation to an ineligible known actor is resent" do
+    allow_only(@manager)
+    first = invite(@ineligible.email)
+    invitation = RecordingStudioAccessible::AccessInvitation.unclosed.find_by!(
+      recording_id: @recording.id, email: @ineligible.email
+    )
+    ActionMailer::Base.deliveries.clear
+
+    assert_no_difference -> { RecordingStudio::Access.count } do
+      assert_no_difference -> { RecordingStudioAccessible::AccessInvitation.count } do
+        @resent = invite(@ineligible.email)
+      end
+    end
+
+    assert first.success?, first.error
+    assert first.value.invited?
+    assert @resent.success?, @resent.error
+    assert @resent.value.invited?
+    assert_equal "Invitation sent.", @resent.value.notice
+    assert_equal invitation.id, @resent.value.pending.id
+    assert_equal 1, RecordingStudioAccessible::AccessInvitation.unclosed.where(email: @ineligible.email).count
+    refute RecordingStudioAccessible.authorized?(actor: @ineligible, recording: @recording, role: :view)
+    assert_equal [@ineligible.email], ActionMailer::Base.deliveries.last.to
+  end
+
   test "an existing grant still reads after the actor becomes ineligible" do
     allow_only(@manager, @eligible)
     granted = RecordingStudioAccessible.grant_access(

@@ -15,10 +15,10 @@ All notable changes to this project will be documented in this file.
 ## [0.63.0] - 2026-12-02
 
 ### Added
-- `config.access_actor_eligible` takes an actor and returns true or false. The default returns true. `RecordingStudioAccessible.access_actor_eligible?(actor)` reads it. Only an explicit true is eligible. A raise, a non-callable, or any other return is ineligible.
+- `config.access_actor_eligible` takes an actor and must return exactly true. The default returns true. `RecordingStudioAccessible.access_actor_eligible?(actor)` reads it. A truthy value that is not true, a non-callable, and a raised error are ineligible. A raise is logged at warn with the actor's class and id.
 
 ### Changed
-- `request_access`, `grant_access` (direct grants, self-delegated grants, and access-request approval), `accept_access_invitation`, and `bootstrap_owner_access!` reject an ineligible actor with `errors.actor_not_eligible`. Bootstrap has no exemption. `invite_access` does not grant a known actor who is ineligible. It sends the email invitation instead, and accept runs the check again. `role_for`, `authorized?`, and `allowed?` do not call the hook.
+- `request_access`, `grant_access` (direct grants, self-delegated grants, and access-request approval), `accept_access_invitation`, and `bootstrap_owner_access!` reject an ineligible actor with `errors.actor_not_eligible`. Bootstrap has no exemption. `update_access` rejects an ineligible actor only when the new role outranks the current one. Downgrades and same-role saves stay allowed. `invite_access` does not grant a known actor who is ineligible. It sends the email invitation instead, and the manage-access form does the same. Accept runs the check again after reloading the actor. `role_for`, `authorized?`, and `allowed?` do not call the hook. `AccessCreationContext.allow`, direct `RecordingStudio.record` writes, and `AccessGrantIntegrity` bypass it by design.
 
 ### Upgrade notes
 - No Accessible migration. Leave `config.access_actor_eligible` unset and every actor stays eligible. Grants already written still read the same way.

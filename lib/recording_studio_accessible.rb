@@ -245,15 +245,37 @@ module RecordingStudioAccessible
   end
   extend SharedWithApi
 
-  # Only an explicit true is eligible. A raise or any other return is not.
+  # Only an explicit true is eligible. A truthy non-true return is not.
   module AccessActorEligibility
     def access_actor_eligible?(actor)
       callable = configuration.access_actor_eligible
       return false unless callable.respond_to?(:call)
 
       callable.call(actor) == true
-    rescue StandardError
+    rescue StandardError => e
+      warn_access_actor_eligible(actor, e)
       false
+    end
+
+    private
+
+    def warn_access_actor_eligible(actor, error)
+      return unless defined?(Rails) && Rails.respond_to?(:logger) && Rails.logger
+
+      Rails.logger.warn(
+        "[RecordingStudioAccessible] access_actor_eligible failed: #{error.class}: #{error.message} " \
+        "(#{access_actor_log_label(actor)})"
+      )
+    rescue StandardError
+      nil
+    end
+
+    def access_actor_log_label(actor)
+      return "actor nil" if actor.nil?
+
+      type = actor.class.name
+      id = actor.id if actor.respond_to?(:id)
+      id.nil? ? type.to_s : "#{type} id=#{id}"
     end
   end
   extend AccessActorEligibility

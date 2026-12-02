@@ -147,8 +147,9 @@ RecordingStudioAccessible.configure do |config|
   # end
 
   # Optional: whether an actor may hold or request access. The callable
-  # receives the actor and returns true or false. Leave it unset and every
-  # actor stays eligible. Only an explicit true is eligible. A raise is not.
+  # receives the actor and must return exactly true. A truthy value that
+  # is not true (1, "yes", the actor) is ineligible. Leave it unset and
+  # every actor stays eligible. A raise is ineligible and is logged.
   # Reads (role_for, authorized?) do not call it. Bootstrap does.
   # config.access_actor_eligible = lambda do |actor|
   #   actor.eligible_for_access?

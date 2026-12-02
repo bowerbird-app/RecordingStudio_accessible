@@ -48,6 +48,8 @@ module RecordingStudioAccessible
 
       def accept_locked
         return failure(copy("errors.invitation_wrong_email")) unless actor_matches?
+
+        @actor.reload if @actor.respond_to?(:reload)
         return failure(copy("errors.actor_not_eligible")) unless actor_eligible?
         return accept_existing if @invitation.accepted?
         return failure(copy("errors.invitation_revoked")) if @invitation.revoked?

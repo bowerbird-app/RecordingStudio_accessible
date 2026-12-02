@@ -105,7 +105,7 @@ without a document layout, and they do not call the layout callable.
 
 ## Actor eligibility
 
-`config.access_actor_eligible` decides whether an actor may hold or request access. The callable receives that actor and returns true or false. The default returns true, so a host that never sets it keeps today's grants, requests, invitations, and first-owner bootstrap.
+`config.access_actor_eligible` decides whether an actor may hold or request access. The callable receives that actor and must return exactly true. The default returns true, so a host that never sets it keeps today's grants, requests, invitations, and first-owner bootstrap.
 
 ```ruby
 RecordingStudioAccessible.configure do |config|
@@ -115,7 +115,7 @@ end
 RecordingStudioAccessible.access_actor_eligible?(actor)
 ```
 
-Only an explicit `true` is eligible. `false`, `nil`, any other return, a value that does not respond to `call`, and a raised error are ineligible. The gem does not inspect the actor. The host owns the rule.
+The callable must return exactly `true`. A truthy value that is not `true`, such as `1`, `"yes"`, or the actor, is ineligible. So are `false`, `nil`, a value that does not respond to `call`, and a raised error. A raise is logged at warn with the actor's class and id, and the actor is ineligible. The gem does not inspect the actor. The host owns the rule.
 
 The check runs on the write, and it fails closed:
 
@@ -125,12 +125,15 @@ The check runs on the write, and it fails closed:
 | `grant_access`, including access-request approval and `grant_self_delegated_access` | `errors.actor_not_eligible` |
 | `accept_access_invitation` | `errors.actor_not_eligible` |
 | `bootstrap_owner_access!` | `errors.actor_not_eligible` |
+| `update_access` when the new role outranks the current one | `errors.actor_not_eligible` |
 
-There is no bootstrap exemption. The message is "Actor is not eligible for access".
+There is no bootstrap exemption. The message is "Actor is not eligible for access". `update_access` still allows a downgrade and a same-role save for an ineligible actor. `revoke_access` does not call the hook.
 
-`invite_access` still grants immediately when the email matches an eligible actor. When that actor is ineligible, it does not grant. It stores and sends an invitation, the same path as an email with no actor. Accepting the invitation runs the check again. The mounted manage-access form grants a resolved actor through `grant_access`, so an ineligible actor sees the error on that form.
+`invite_access` still grants immediately when the email matches an eligible actor. When that actor is ineligible, it does not grant. It stores and sends an invitation, the same path as an email with no actor. Accepting the invitation runs the check again. The mounted manage-access form does the same for a resolved ineligible actor: it sends the invitation, and the notice is "Invitation sent."
 
-`role_for`, `authorized?`, and `allowed?` do not call the hook. An actor who already holds access keeps that read when the hook later returns false. `update_access` and `revoke_access` do not call it either.
+`role_for`, `authorized?`, and `allowed?` do not call the hook. An actor who already holds access keeps that read when the hook later returns false.
+
+`AccessCreationContext.allow`, a direct `RecordingStudio.record` write of an Access row, and `AccessGrantIntegrity` repair bypass this check by design. They are not the grant API.
 
 `before_access_grant` is a separate hook. It can still refuse a grant the eligibility check allowed, and it still does not run on bootstrap.
 
