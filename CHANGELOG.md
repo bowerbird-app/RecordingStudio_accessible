@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.65.2] - 2026-12-02
+
+### Changed
+- Manage access places each people list in the first column of a two-column grid from the `md` breakpoint up, and in a single column below that. The direct list and the other-people list each sit in their own card with the default border and no padding. The list rows, dividers, section titles, and empty state stay as they are.
+
+### Upgrade notes
+- No Accessible migration. Grant checks, roles, and helper signatures are unchanged.
+- Hosts that call `render_access_people_list` get the card and the grid. A host view that builds the people list itself keeps that markup.
+
 ## [0.65.0] - 2026-12-02
 
 ### Added

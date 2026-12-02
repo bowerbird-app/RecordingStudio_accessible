@@ -1735,7 +1735,12 @@ Manage access lists each person as a Flatpack list item: a photo or user
 icon in the leading slot, name as the title, role on the subtitle, and
 the access actions dropdown as the trailing control. The subtitle does
 not repeat the email. Pending, expired, actor type, and inherited source
-stay on that line. Pending invitations always use the icon. Screenshots: `docs/screenshots/manage-access-index-390.png`
+stay on that line. Pending invitations always use the icon. Each list
+sits in the first column of a Flatpack grid (`cols: 2`, one column below
+`md` and two from `md` up) inside a card with the default border and no
+padding. The second column stays empty so the list stays about half the
+page on a wide screen. The empty-state card is separate and keeps its
+strong border. Screenshots: `docs/screenshots/manage-access-index-390.png`
 (phone), `docs/screenshots/manage-access-index-390-actions.png` (actions
 menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 
