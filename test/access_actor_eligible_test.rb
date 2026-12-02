@@ -46,7 +46,9 @@ class AccessActorEligibleTest < Minitest::Test
     messages = []
     logger = Object.new
     logger.define_singleton_method(:warn) { |message| messages << message }
-    RecordingStudioAccessible.configuration.access_actor_eligible = ->(_actor) { raise "eligibility down" }
+    RecordingStudioAccessible.configuration.access_actor_eligible = lambda do |_actor|
+      raise "eligibility down person@example.com token-secret"
+    end
 
     Rails.stub(:logger, logger) do
       assert_equal false, RecordingStudioAccessible.access_actor_eligible?(actor)
@@ -54,9 +56,10 @@ class AccessActorEligibleTest < Minitest::Test
 
     assert_equal 1, messages.size
     assert_includes messages.first, "RuntimeError"
-    assert_includes messages.first, "eligibility down"
     assert_includes messages.first, "#{actor.class.name} id=7"
+    refute_includes messages.first, "eligibility down"
     refute_includes messages.first, "person@example.com"
+    refute_includes messages.first, "token-secret"
   end
 
   def test_a_false_return_is_not_logged

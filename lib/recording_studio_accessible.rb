@@ -263,8 +263,7 @@ module RecordingStudioAccessible
       return unless defined?(Rails) && Rails.respond_to?(:logger) && Rails.logger
 
       Rails.logger.warn(
-        "[RecordingStudioAccessible] access_actor_eligible failed: #{error.class}: #{error.message} " \
-        "(#{access_actor_log_label(actor)})"
+        "[RecordingStudioAccessible] access_actor_eligible failed: #{error.class} (#{access_actor_log_label(actor)})"
       )
     rescue StandardError
       nil
