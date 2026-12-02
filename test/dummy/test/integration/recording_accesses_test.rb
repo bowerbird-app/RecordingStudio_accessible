@@ -39,19 +39,11 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "Integration Workspace"
     assert_includes @response.body, @editor.email
     assert_includes @response.body, "+ Access"
-    add_access = top_nav_action("+ Access")
-    requests = top_nav_action("Access requests")
-    assert_equal "+ Access", add_access.text.squish
-    assert_includes add_access["class"].to_s, "fp-menu-row"
+    assert_manage_access_actions([ "+ Access" ])
+    add_access = manage_access_row_action("+ Access")
     assert_nil add_access.at_css("svg")
-    assert_equal "Access requests", requests.text.squish
-    assert_includes requests["class"].to_s, "fp-menu-row"
-    assert_nil requests.at_css('[class*="badge-primary"]')
-    assert_nil top_nav_right.at_css(".fp-button-group-menu")
-    refute_nil top_nav_right.at_css(".fp-button-group")
-    assert_manage_access_overflow_split(add_access: add_access, requests: requests)
+    refute_includes @response.body, "Access requests"
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
-    assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
     assert_includes @response.body, @admin.email
     assert_includes @response.body, "Integration Workspace"
     refute_includes @response.body, "People with access"
@@ -230,34 +222,37 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get root_recording_accesses_path
 
     assert_response :success
-    requests = top_nav_action("Access requests")
-    add_access = top_nav_action("+ Access")
-    assert_equal "+ Access", add_access.text.squish
-    assert_nil top_nav_right.at_css(".fp-button-group-menu")
-    assert_manage_access_overflow_split(add_access: add_access, requests: requests)
-    assert_equal "Access requests 1", requests.text.squish
+    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    requests = manage_access_row_action("Access requests")
     assert_nil requests.at_css('[class*="badge-primary"]')
+    assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
 
     get recording_accesses_path
 
     assert_response :success
-    folder_requests = top_nav_action("Access requests")
-    assert_equal "Access requests 1", folder_requests.text.squish
-    assert_nil folder_requests.at_css('[class*="badge-primary"]')
+    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
   end
 
-  test "manage access parks access requests and plus access in overflow" do
+  test "manage access shows add and requests in the row and the phone menu" do
     sign_in @admin
+
+    pending = RecordingStudioAccessible.request_access(
+      recording: @root_recording, actor: @new_user, message: "Need the workspace"
+    )
+    assert pending.success?, pending.error
 
     get root_recording_accesses_path
 
     assert_response :success
-    add_access = top_nav_action("+ Access")
-    requests = top_nav_action("Access requests")
-    assert_manage_access_overflow_split(add_access: add_access, requests: requests)
+    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    add_access = manage_access_row_action("+ Access")
+    requests = manage_access_menu_action("Access requests")
+    assert_includes add_access["class"].to_s, "fp-button"
     assert_includes requests["class"].to_s, "fp-menu-row"
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
     assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
+    assert_includes @response.body, "@media (min-width: 768px)"
+    assert_includes @response.body, "data-collapse-at=\"768\""
   end
 
   test "recording access page add access links preserve stable back_url and anchor_url" do
@@ -668,29 +663,32 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
       flunk("expected the top nav right slot")
   end
 
-  def top_nav_action(label)
-    top_nav_right.css("a").find { |link| link.text.squish.include?(label) } ||
-      flunk("expected #{label} in the top nav right slot")
+  def manage_access_row_action(label)
+    row = top_nav_right.at_css(".fp-button-group-menu__row") ||
+      flunk("expected the button group row")
+    row.css("a").find { |link| link.text.squish.include?(label) } ||
+      flunk("expected #{label} in the button group row")
   end
 
-  def assert_manage_access_overflow_split(add_access:, requests:)
-    overflow = top_nav_right.at_css(".fp-button-group__overflow") ||
-      flunk("expected the ButtonGroup overflow menu")
-    group = top_nav_right.at_css(".fp-button-group") ||
-      flunk("expected the outlined ButtonGroup")
+  def manage_access_menu_action(label)
+    panel = top_nav_right.at_css(".fp-button-group-menu__panel") ||
+      flunk("expected the button group menu")
+    panel.css("a.fp-menu-row").find { |link| link.text.squish.include?(label) } ||
+      flunk("expected #{label} in the button group menu")
+  end
 
-    overflow_labels = overflow.css("a.fp-menu-row").map { |link| link.text.squish }
-    row_labels = group.css("a").reject { |link|
-      link.ancestors.any? { |node| node["class"].to_s.include?("fp-button-group__overflow") }
-    }.map { |link| link.text.squish }
+  def assert_manage_access_actions(labels)
+    menu = top_nav_right.at_css(".fp-button-group-menu") ||
+      flunk("expected the collapsing button group")
+    assert_equal "768", menu["data-collapse-at"]
+    assert menu.at_css(".fp-button-group-menu__trigger")
+    assert_nil menu.at_css(".fp-button-group__overflow")
 
-    assert_includes overflow_labels, add_access.text.squish
-    assert overflow_labels.any? { |label| label.include?("Access requests") },
-           "expected Access requests in the ButtonGroup overflow"
-    refute row_labels.any? { |label| label.include?("Access requests") }
-    refute_includes row_labels, add_access.text.squish
-    assert_includes add_access["class"].to_s, "fp-menu-row"
-    assert_includes requests["class"].to_s, "fp-menu-row"
+    row_labels = menu.at_css(".fp-button-group-menu__row").css("a").map { |link| link.text.squish }
+    panel_labels = menu.at_css(".fp-button-group-menu__panel").css("a.fp-menu-row").map { |link| link.text.squish }
+
+    assert_equal labels, row_labels
+    assert_equal labels, panel_labels
   end
 
   def people_access_row(email)

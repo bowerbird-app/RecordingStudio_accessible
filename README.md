@@ -1744,10 +1744,11 @@ strong border. Screenshots: `docs/screenshots/manage-access-index-390.png`
 (phone), `docs/screenshots/manage-access-index-390-actions.png` (actions
 menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 
-`+ Access` and `Access requests` sit in the top-right outlined ButtonGroup
-overflow at every width. A pending count is appended to the Access requests
-label. The group does not use `collapse: :menu`. A host layout must render
-`:page_nav_right`.
+`+ Access` sits in the top-right outlined ButtonGroup. `Access requests`
+joins it when that recording has a pending request, and the count is part
+of the label. The group uses `collapse: :menu` (768px, the `md` breakpoint),
+so the row shows on a wide screen and the menu shows below that. A host
+layout must render `:page_nav_right`.
 
 `AccessInvitation` records pending intent for an email address. `RecordingStudio::Access` records authorization for a persisted actor. `authorized?` and `role_for` read access grants only.
 
