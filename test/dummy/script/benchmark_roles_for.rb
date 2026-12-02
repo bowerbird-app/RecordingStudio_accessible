@@ -13,6 +13,7 @@
 # cache hits. Wall time is the median of 5 samples after one warmup.
 #
 # role_for is the previous per-recording read. roles_for is the batch read.
+# The script exits unless RAILS_ENV is development or test.
 
 COUNTS = [10, 50].freeze
 RUNS = 5
@@ -21,6 +22,7 @@ module BenchRolesFor
   module_function
 
   def run
+    refuse_outside_development_or_test!
     ActiveRecord::Base.logger = nil
     Rails.logger.level = :error if Rails.logger
     ActiveJob::Base.queue_adapter = :test
@@ -28,6 +30,18 @@ module BenchRolesFor
     tree = ensure_tree
     rows = COUNTS.map { |count| bench(tree, count) }
     print_table(rows)
+  end
+
+  def refuse_outside_development_or_test!
+    return if development_or_test?
+
+    abort "script/benchmark_roles_for.rb runs only in development or test"
+  end
+
+  def development_or_test?
+    return false unless defined?(Rails) && Rails.respond_to?(:env)
+
+    Rails.env.development? || Rails.env.test?
   end
 
   def silence_query_tags!
