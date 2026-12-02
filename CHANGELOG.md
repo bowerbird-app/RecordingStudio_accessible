@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.65.0] - 2026-12-02
+
+### Added
+- `RecordingStudioAccessible.roles_for(actor:, recordings:)` returns each recording's effective role. The role matches `role_for` for that actor and recording. Saved recordings share one ancestor query and one grant query, then the same dependent-grant manager preload as `role_for`. A cycle or a walk past the depth cap uses the single-recording walk for that recording only. A failed shared read returns nil for every recording in the call.
+
+### Upgrade notes
+- No Accessible migration. `role_for` and `authorized?` are unchanged. `roles_for(recording)` still returns the declared role names for that recording. Pass `actor:` and `recordings:` for the batch.
+
 ## [0.64.0] - 2026-12-02
 
 ### Added

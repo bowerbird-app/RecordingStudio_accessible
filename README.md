@@ -9,7 +9,7 @@ It provides the access models, grant checks, and mounted screens. RecordingStudi
 - child-only `RecordingStudio::Access` recordables for direct grants under opted-in recordings
 - optional dependent grants: one Access recording can be capped by and die with another Access recording on the same root. Dependents void in place when the manager Access is revised weaker, trashed, destroyed, or moved — they do not follow a move
 - optional per-action audiences (`public`, `signed_in`, `granted`, plus `register_audience`) with workspace limits and per-recording rules
-- `RecordingStudioAccessible.role_for`, `access_grants_for`, `shared_with`, `actors_with_access`, `role_through`, `authorized?`, `authorized_through?`, and `authorized_action?` for role lookup, grants, item shares, and named-action checks
+- `RecordingStudioAccessible.role_for`, `roles_for(actor:, recordings:)`, `access_grants_for`, `shared_with`, `actors_with_access`, `role_through`, `authorized?`, `authorized_through?`, and `authorized_action?` for role lookup, grants, item shares, and named-action checks
 - `grant_access` for admin-managed membership, and `grant_self_delegated_access` when a member grants a target a role no higher than their own
 - `admin_root` and `admin?` for a role held on the configured admin root recording
 - a mounted engine for adding, updating, and removing direct access on a recording, plus workspace-scoped actor access-point pages
@@ -526,6 +526,10 @@ this addon is loaded. Host applications should use
 `RecordingStudioAccessible.grant_access` for direct access grants.
 
 ### Upgrading existing apps
+
+#### Upgrading to 0.65.0
+
+No Accessible migration. `role_for` and `authorized?` are unchanged. `roles_for(recording)` still returns the declared role names. `roles_for(actor:, recordings:)` returns each recording's effective role, the same role `role_for` would return. See [Checking access](#checking-access).
 
 #### Upgrading to 0.63.0
 
@@ -2019,8 +2023,17 @@ query. A dependent grant loads its manager recording, that manager's access
 row, and the manager's parent recording once per hop. A manager row missing
 from that load is denied, the same as a missing manager.
 
+`roles_for(actor:, recordings:)` returns a hash from each recording to that
+same role, or nil when the actor has none. An empty list is `{}`. A nil actor
+is nil for each recording and does not query. Saved recordings share one
+ancestor query and one grant query, then the same manager preload. A recording
+whose walk hits a cycle or the depth cap uses the single-recording walk for
+that recording only. If the shared read raises, every recording in that call
+is nil. `roles_for(recording)` still returns the declared role names.
+
 ```ruby
 RecordingStudioAccessible.role_for(actor: user, recording: root_recording)
+RecordingStudioAccessible.roles_for(actor: user, recordings: [page_recording, root_recording])
 RecordingStudioAccessible.authorized?(actor: user, recording: root_recording, role: :edit)
 
 # Equivalent namespaced form:
