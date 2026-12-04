@@ -81,6 +81,23 @@ class AccessNamedMcpToolsTest < ActionDispatch::IntegrationTest
     refute_includes tags, "Access"
   end
 
+  test "grant_access_to_workspace output schema is an object with the grant oneOf" do
+    listed = rpc(@admin_token, "tools/list")
+    tools = listed.dig("result", "tools")
+    grant = tools.find { |tool| tool.fetch("name") == "grant_access_to_workspace" }
+    revoke = tools.find { |tool| tool.fetch("name") == "revoke_access_to_workspace" }
+
+    grant_schema = grant.fetch("outputSchema")
+    assert_equal "object", grant_schema.fetch("type")
+    one_of = grant_schema.fetch("oneOf")
+    assert_equal 2, one_of.size
+    assert_includes one_of, RecordingStudioAccessible::Api::OpenapiSchemas::DIRECT_GRANT.deep_stringify_keys
+    assert_includes one_of, RecordingStudioAccessible::Api::OpenapiSchemas::PENDING_INVITATION.deep_stringify_keys
+
+    revoke_schema = revoke.fetch("outputSchema")
+    assert_equal "object", revoke_schema.fetch("type")
+  end
+
   test "a registered API public name is the tool name" do
     namespaced = RecordingStudioAccessible::McpCopy.tool_name(:grant_access, "FeaturedIn::PressKit")
     assert_equal "grant_access_to_press_kit", namespaced
