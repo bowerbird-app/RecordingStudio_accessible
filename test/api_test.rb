@@ -84,11 +84,18 @@ class ApiTest < Minitest::Test
     revoke = schema_for(:revoke_access)
     update = schema_for(:update_access)
 
+    assert_equal "object", grant.fetch(:type)
+    assert_equal [
+      RecordingStudioAccessible::Api::OpenapiSchemas::DIRECT_GRANT,
+      RecordingStudioAccessible::Api::OpenapiSchemas::PENDING_INVITATION
+    ], grant.fetch(:oneOf)
     assert_includes schema_property_names(grant), "invited"
     assert_includes schema_property_names(grant), "email"
     assert_includes schema_property_names(grant), "actor"
     assert_includes schema_property_names(grant), "source_recording"
     assert_includes schema_property_names(grant), "notice"
+
+    assert_equal "object", revoke.fetch(:type)
 
     assert_includes schema_property_names(list), "grants"
     assert_includes schema_property_names(list), "email"

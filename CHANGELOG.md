@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.65.3] - 2026-12-04
+
+### Fixed
+- The `grant_access` HTTP 200 schema is `type: "object"` with a `oneOf` of a direct grant and a pending invitation. Claude's MCP `tools/list` accepts that shape.
+
+### Upgrade notes
+- No Accessible migration. Grant checks, payloads, and helper signatures are unchanged. Hosts that mount MCP see the same two grant shapes, now under a top-level object type.
+
 ## [0.65.2] - 2026-12-02
 
 ### Changed

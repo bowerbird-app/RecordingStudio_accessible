@@ -1802,7 +1802,7 @@ RecordingStudioAccessible::Api.override_openapi(
 )
 ```
 
-The generic copy stays on `ACTION_DEFINITIONS`. Each action has an HTTP title, a short summary, and a description of the member POST: what it does, what has to be true, the JSON body, and the JSON response. That prose does not name the built-in roles and does not use MCP wording. MCP titles and descriptions live only in `McpCopy`.
+The generic copy stays on `ACTION_DEFINITIONS`. Each action has an HTTP title, a short summary, and a description of the member POST: what it does, what has to be true, the JSON body, and the JSON response. That prose does not name the built-in roles and does not use MCP wording. MCP titles and descriptions live only in `McpCopy`. The `grant_access` 200 schema is `type: "object"` with a `oneOf` of a direct grant and a pending invitation, so MCP `tools/list` can publish it as an output schema.
 
 `openapi_for(:grant_access, type: "PressCenter")` applies the override, including `tag_suffix`. Accessible registers that lookup as `openapi_for:` on each capability action. Recording Studio API and the MCP catalog read the hash. MCP uses `tag_suffix` as the group suffix. `PressCenter` with `tag_suffix: "Access"` is the Press Center Access group.
 

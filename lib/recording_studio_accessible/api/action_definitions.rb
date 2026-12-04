@@ -82,6 +82,7 @@ RecordingStudioAccessible::Api.const_set(
             content: {
               "application/json" => {
                 schema: {
+                  type: "object",
                   oneOf: [
                     RecordingStudioAccessible::Api::OpenapiSchemas::DIRECT_GRANT,
                     RecordingStudioAccessible::Api::OpenapiSchemas::PENDING_INVITATION
