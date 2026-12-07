@@ -531,7 +531,7 @@ this addon is loaded. Host applications should use
 
 No Accessible migration. The `actor_id` path, last-manager guard, and helper signatures are unchanged.
 
-`revoke_access` accepts `actor_id` or `email`, not both. Both is `errors.actor_or_email` ("Give an actor id or an email, not both."). Neither is `errors.give_actor_or_email` ("Give an actor id or an email."). An email that matches an account removes that person's direct grant here and cancels any open invitation for that address. An email with no account still cancels an open invitation. Neither a grant nor an invitation on this recording returns `errors.email_has_no_access` ("No one with that email has access here."). Inherited-only access by email is that same "no access here" error. Hosts that copy locale files should add those keys. The grant revoke and the invitation cancel are not one transaction. See [Access management over Recording Studio API](#access-management-over-recording-studio-api).
+`revoke_access` accepts `actor_id` or `email`, not both. Both is `errors.actor_or_email` ("Give an actor id or an email, not both."). Neither is `errors.give_actor_or_email` ("Give an actor id or an email."). An email that matches an account removes that person's direct grant here and cancels any unclosed invitation for that address. Unclosed includes expired invitations. Accepted invitations are not cancelled. An email with no account still cancels an unclosed invitation, expired ones included. Neither a grant nor an unclosed invitation on this recording returns `errors.email_has_no_access` ("No one with that email has access here."). Inherited-only access by email is that same "no access here" error. Hosts that copy locale files should add those keys. The grant revoke and the invitation cancel are not one transaction. See [Access management over Recording Studio API](#access-management-over-recording-studio-api).
 
 #### Upgrading to 0.65.1
 
@@ -1790,8 +1790,10 @@ are limited to the types returned by `access_management_actor_scope`
 (`grantable_actors_for`). Do not mix `email` with `actor_id`.
 `update_access` changes a direct grant for that actor on this recording.
 `revoke_access` removes a direct grant for `actor_id`, or for an email the host
-can resolve. An email call also cancels any open invitation for that address on
-this recording. An email with no account still cancels an open invitation. They
+can resolve. An email call also cancels any unclosed invitation for that
+address on this recording, expired ones included, through the same
+`InviteUnclosed` query invite uses. Accepted invitations are not cancelled. An
+email with no account still cancels an unclosed invitation. They
 refuse inherited grants; change the source recording instead. They also refuse
 when the grant's current role is above the manager's ceiling. That failure is
 `errors.role_exceeds_manager`, the same copy a grant above the ceiling already
@@ -1799,7 +1801,7 @@ returns. They also refuse a write that would remove the last effective admin
 (HTTP 422), including revoke by email. Revoke uses
 `recording_studio.accessible.errors.last_admin`. A last-admin role change uses
 `errors.last_admin_role_change`. An email with neither a direct grant nor an
-open invitation uses `errors.email_has_no_access`. Inherited-only access by
+unclosed invitation uses `errors.email_has_no_access`. Inherited-only access by
 email is that same "no access here" error. The grant revoke and the invitation
 cancel are not one transaction.
 

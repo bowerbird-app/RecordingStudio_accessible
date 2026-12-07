@@ -680,6 +680,28 @@ class AccessApiActionsTest < ActiveSupport::TestCase
     assert invitation.reload.revoked?
   end
 
+  test "revoke_access by email cancels an expired unclosed invitation" do
+    email = "expired-unclosed-revoke@example.com"
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: @root.id)
+    invitation.update!(expires_at: 1.hour.ago)
+    assert invitation.reload.unclosed?
+    assert invitation.expired?
+
+    revoked = RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root, email: email))
+
+    assert_equal true, revoked.fetch(:revoked)
+    assert_equal true, revoked.fetch(:invitation_cancelled)
+    refute revoked.key?(:actor)
+    assert invitation.reload.revoked?
+    refute invitation.unclosed?
+  end
+
   test "revoke_access by email leaves an accepted invitation in place" do
     email = "accepted-invite@example.com"
     RecordingStudioAccessible.invite_access(

@@ -8,9 +8,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - `revoke_access` accepts `email` as an alternative to `actor_id`. Pass exactly one. Both is `errors.actor_or_email` ("Give an actor id or an email, not both."), the same copy GrantAccess uses. Neither is `errors.give_actor_or_email` ("Give an actor id or an email.").
-- An email that matches an account removes that person's direct grant on the recording and cancels any open invitation for that address through `Services::RevokeAccessInvitation`. The 200 JSON includes `invitation_cancelled`.
-- An email with no account still cancels an open invitation for that address. The 200 JSON is `revoked: true` and `invitation_cancelled: true`.
-- `errors.email_has_no_access` ("No one with that email has access here.") when the email has neither a direct grant nor an open invitation on this recording. Inherited-only access is the same error. A grant on another recording is left alone.
+- An email that matches an account removes that person's direct grant on the recording and cancels any unclosed invitation for that address through `Services::RevokeAccessInvitation`. Unclosed includes expired invitations. Accepted invitations are not cancelled. The 200 JSON includes `invitation_cancelled`.
+- An email with no account still cancels an unclosed invitation for that address, expired ones included. The 200 JSON is `revoked: true` and `invitation_cancelled: true`.
+- `errors.email_has_no_access` ("No one with that email has access here.") when the email has neither a direct grant nor an unclosed invitation on this recording. Inherited-only access is the same error. A grant on another recording is left alone.
 
 ### Changed
 - MCP and OpenAPI titles and copy for `revoke_access` describe `actor_id` or `email`, and that open invitations are cancelled. They no longer say invitations stay stored. Grant, update, and revoke still name the list tool only when `list_access` is enabled on that type's public API.
