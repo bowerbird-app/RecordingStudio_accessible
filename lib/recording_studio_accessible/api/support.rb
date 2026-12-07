@@ -152,8 +152,8 @@ module RecordingStudioAccessible
         return if param(:email).present? || param(:actor_id).present?
 
         raise invalid_input_error(
-          Copy.t("errors.actor_or_email"),
-          details: [Copy.t("errors.actor_or_email")]
+          Copy.t("errors.give_actor_or_email"),
+          details: [Copy.t("errors.give_actor_or_email")]
         )
       end
 

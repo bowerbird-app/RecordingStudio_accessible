@@ -140,10 +140,11 @@ module RecordingStudioAccessible
       def revoke_by_email(email)
         normalized = AccessInvitation.normalize_email(email)
         actor = resolve_actor_for_email(normalized)
-        invitation = unclosed_invitation_for(normalized)
+        invitation = Services::InviteUnclosed.unclosed_invitation_for(recording: recording, email: normalized)
         access_recording = grant_list.direct_row_for(actor)&.access_recording if actor
 
         revoke_email_targets(actor, access_recording, invitation)
+        email_revoke_payload(actor, access_recording, invitation)
       end
 
       def resolve_actor_for_email(email)
@@ -151,26 +152,16 @@ module RecordingStudioAccessible
       end
 
       def revoke_email_targets(actor, access_recording, invitation)
-        return serialize_email_grant_revoke(actor, access_recording, invitation) if access_recording
-        return serialize_invitation_cancel(invitation) if invitation
+        raise_email_has_no_access! unless access_recording || invitation
 
-        raise_email_has_no_access!
+        revoke_direct_grant!(actor, access_recording: access_recording) if access_recording
+        cancel_open_invitation(invitation) if invitation
       end
 
-      def serialize_email_grant_revoke(actor, access_recording, invitation)
-        revoke_direct_grant!(actor, access_recording: access_recording)
-        cancelled = invitation.present?
-        cancel_open_invitation(invitation) if cancelled
-        {
-          revoked: true,
-          actor: Payload.actor(actor),
-          invitation_cancelled: cancelled
-        }
-      end
-
-      def serialize_invitation_cancel(invitation)
-        cancel_open_invitation(invitation)
-        { revoked: true, invitation_cancelled: true }
+      def email_revoke_payload(actor, access_recording, invitation)
+        payload = { revoked: true, invitation_cancelled: invitation.present? }
+        payload[:actor] = Payload.actor(actor) if access_recording
+        payload
       end
 
       def revoke_direct_grant!(actor, access_recording: nil)
@@ -188,10 +179,6 @@ module RecordingStudioAccessible
           manager_actor: manager_actor
         )
         raise_service_failure!(result) if result.failure?
-      end
-
-      def unclosed_invitation_for(email)
-        AccessInvitation.unclosed.find_by(recording_id: recording.id, email: email)
       end
 
       def raise_email_has_no_access!

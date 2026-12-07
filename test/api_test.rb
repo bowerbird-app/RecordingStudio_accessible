@@ -141,6 +141,7 @@ class ApiTest < Minitest::Test
     assert_equal RecordingStudioAccessible::Api::LIST_ACCESS_DESCRIPTION,
                  openapi_for(:list_access).fetch(:description)
     assert_equal copy::REVOKE_ACCESS_TITLE, openapi_for(:revoke_access).fetch(:title)
+    assert_includes copy::REVOKE_ACCESS_TITLE, "open invitation"
     assert_equal copy::REVOKE_ACCESS_SUMMARY, openapi_for(:revoke_access).fetch(:summary)
     assert_equal RecordingStudioAccessible::Api::REVOKE_ACCESS_DESCRIPTION,
                  openapi_for(:revoke_access).fetch(:description)

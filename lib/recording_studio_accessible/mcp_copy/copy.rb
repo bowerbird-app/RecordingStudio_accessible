@@ -52,7 +52,7 @@ module RecordingStudioAccessible
           "list_access" => "List who can use this #{label}",
           "grant_access" => "Grant someone this #{label}",
           "update_access" => "Change a direct grant on this #{label}",
-          "revoke_access" => "Remove a direct grant on this #{label}"
+          "revoke_access" => "Remove a direct grant or an open invitation on this #{label}"
         }.fetch(action.to_s)
       end
 

@@ -531,7 +531,7 @@ this addon is loaded. Host applications should use
 
 No Accessible migration. The `actor_id` path, last-manager guard, and helper signatures are unchanged.
 
-`revoke_access` accepts `actor_id` or `email`, not both. An email that matches an account removes that person's direct grant here and cancels any open invitation for that address. An email with no account still cancels an open invitation. Neither a grant nor an invitation returns `errors.email_has_no_access` ("No one with that email has access here."). Hosts that copy locale files should add that key. See [Access management over Recording Studio API](#access-management-over-recording-studio-api).
+`revoke_access` accepts `actor_id` or `email`, not both. Both is `errors.actor_or_email` ("Give an actor id or an email, not both."). Neither is `errors.give_actor_or_email` ("Give an actor id or an email."). An email that matches an account removes that person's direct grant here and cancels any open invitation for that address. An email with no account still cancels an open invitation. Neither a grant nor an invitation on this recording returns `errors.email_has_no_access` ("No one with that email has access here."). Inherited-only access by email is that same "no access here" error. Hosts that copy locale files should add those keys. The grant revoke and the invitation cancel are not one transaction. See [Access management over Recording Studio API](#access-management-over-recording-studio-api).
 
 #### Upgrading to 0.65.1
 
@@ -1799,7 +1799,9 @@ returns. They also refuse a write that would remove the last effective admin
 (HTTP 422), including revoke by email. Revoke uses
 `recording_studio.accessible.errors.last_admin`. A last-admin role change uses
 `errors.last_admin_role_change`. An email with neither a direct grant nor an
-open invitation uses `errors.email_has_no_access`.
+open invitation uses `errors.email_has_no_access`. Inherited-only access by
+email is that same "no access here" error. The grant revoke and the invitation
+cancel are not one transaction.
 
 Host gems can set the OpenAPI title, description, and docs-group `tag_suffix` for one recordable type. Other types keep the generic Accessible copy.
 

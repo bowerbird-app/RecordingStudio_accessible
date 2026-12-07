@@ -7,7 +7,7 @@ module RecordingStudioAccessible
       LIST_ACCESS_TITLE = "List access"
       GRANT_ACCESS_TITLE = "Grant access"
       UPDATE_ACCESS_TITLE = "Update a direct grant"
-      REVOKE_ACCESS_TITLE = "Revoke a direct grant"
+      REVOKE_ACCESS_TITLE = "Revoke a direct grant or an open invitation"
 
       LIST_ACCESS_SUMMARY = "Return grants and email invitations for one recording."
       GRANT_ACCESS_SUMMARY = "Store a direct grant, or an invitation for an email address."

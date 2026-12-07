@@ -3,6 +3,10 @@
 module RecordingStudioAccessible
   module Services
     module InviteUnclosed
+      def self.unclosed_invitation_for(recording:, email:)
+        AccessInvitation.unclosed.find_by(recording_id: recording.id, email: email)
+      end
+
       private
 
       def invite_unknown(manager)
@@ -63,7 +67,7 @@ module RecordingStudioAccessible
       end
 
       def unclosed_invitation
-        AccessInvitation.unclosed.find_by(recording_id: @recording.id, email: @email)
+        InviteUnclosed.unclosed_invitation_for(recording: @recording, email: @email)
       end
 
       def delivered_token_current?(raw_token)

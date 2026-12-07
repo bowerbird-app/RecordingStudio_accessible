@@ -22,6 +22,7 @@ class McpCopyTest < Minitest::Test
 
     assert_includes grant, "Pass actor_id from list_access_to_press_kit or the host's people lookup"
     assert_includes update, "Pass actor_id from list_access_to_press_kit and the role field."
+    assert_includes copy.title(:revoke_access, "Press kit"), "open invitation"
     assert_includes revoke, "Pass actor_id from list_access_to_press_kit, or pass email. Do not pass both."
     assert_includes revoke, "Any open invitation for that email is cancelled as well."
     refute_includes revoke, "does not cancel"
