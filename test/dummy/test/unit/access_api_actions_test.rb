@@ -189,7 +189,7 @@ class AccessApiActionsTest < ActiveSupport::TestCase
         admin_context(@root, actor_id: stranger.id.to_s, actor_type: "User", role: "view")
       )
     end
-    assert_equal "Access recording is invalid", error.message
+    assert_equal "That person doesn't have direct access here, so there's nothing to change or remove.", error.message
     assert_equal :edit, RecordingStudioAccessible.role_for(actor: stranger, recording: other_root)
 
     error = assert_raises(invalid_input_error_class) do
@@ -197,7 +197,7 @@ class AccessApiActionsTest < ActiveSupport::TestCase
         admin_context(@root, actor_id: stranger.id.to_s, actor_type: "User")
       )
     end
-    assert_equal "Access recording is invalid", error.message
+    assert_equal "That person doesn't have direct access here, so there's nothing to change or remove.", error.message
     assert RecordingStudioAccessible.authorized?(actor: stranger, recording: other_root, role: :edit)
   end
 

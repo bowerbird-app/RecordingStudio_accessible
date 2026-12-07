@@ -306,7 +306,7 @@ module RecordingStudioAccessible
         access_recording = Recording.new(id: 2, parent_recording_id: 999, recordable_type: "RecordingStudio::Access")
 
         RecordingStudioAccessible::Compatibility.stub(:access_management_allowed?, true) do
-          assert_equal "Access recording is invalid",
+          assert_equal "That person doesn't have direct access here, so there's nothing to change or remove.",
                        UpdateRecordingAccess.call(recording: recording, access_recording: access_recording, role: :view,
                                                   manager_actor: :manager).error
           service = UpdateRecordingAccess.new(recording: recording, access_recording: valid_access_recording(recording),
@@ -344,7 +344,7 @@ module RecordingStudioAccessible
                      RevokeRecordingAccess.call(recording: nil, access_recording: Recording.new(id: 2)).error
         assert_equal "Access recording is required",
                      RevokeRecordingAccess.call(recording: recording, access_recording: nil).error
-        assert_equal "Access recording is invalid",
+        assert_equal "That person doesn't have direct access here, so there's nothing to change or remove.",
                      RevokeRecordingAccess.call(recording: recording,
                                                 access_recording: Recording.new(id: 2, parent_recording_id: 999,
                                                                                 recordable_type: "RecordingStudio::Access"),

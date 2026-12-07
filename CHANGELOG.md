@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.65.5] - 2026-12-07
+
+### Fixed
+- `errors.access_recording_invalid` now says the person has no direct access here, so there is nothing to change or remove. Update, revoke, and the API lookup that finds a direct grant share that wording.
+
+### Upgrade notes
+- No Accessible migration. The locale key is unchanged. Only the English message text changes. Hosts that copy locale files should use the new wording if they want the same sentence.
+
 ## [0.65.4] - 2026-12-07
 
 ### Fixed
