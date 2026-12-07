@@ -16,12 +16,12 @@ module RecordingStudioAccessible
     SQL
 
     class << self
-      def constraint_recording_for(root:, action:)
-        return if root.blank? || action.blank?
+      def constraint_recording_for(root_id:, action:)
+        return if root_id.blank? || action.blank?
         return unless tables_available?
 
         live_recordings
-          .where(parent_recording_id: root.id, recordable_type: CONSTRAINT_TYPE)
+          .where(parent_recording_id: root_id, recordable_type: CONSTRAINT_TYPE)
           .joins(CONSTRAINT_JOIN_SQL)
           .where(recording_studio_access_constraints: { action: action.to_s })
           .order(created_at: :desc, id: :desc)
@@ -126,12 +126,12 @@ module RecordingStudioAccessible
 
   # Kept rules and constraints for every parent in one root. One recordings query.
   class AudienceRootRows
-    def self.for(root)
-      return [] unless root.respond_to?(:id) && root.id.present?
+    def self.for(root_id)
+      return [] if root_id.blank?
       return [] unless AudienceQuery.send(:tables_available?)
 
       parents = RecordingStudio::Recording.unscoped
-      parent_ids = parents.where(root_recording_id: root.id).or(parents.where(id: root.id)).select(:id)
+      parent_ids = parents.where(root_recording_id: root_id).or(parents.where(id: root_id)).select(:id)
       AudienceQuery.send(:kept_audience_rows).where(parent_recording_id: parent_ids).to_a
     rescue StandardError
       []
@@ -145,8 +145,8 @@ module RecordingStudioAccessible
       new(AudienceQuery.rows_for(recordings))
     end
 
-    def self.load_for_root(root)
-      new(AudienceRootRows.for(root))
+    def self.load_for_root(root_id)
+      new(AudienceRootRows.for(root_id))
     end
 
     def initialize(rows)
@@ -164,8 +164,8 @@ module RecordingStudioAccessible
       row_for(recording&.id, AudienceQuery::RULE_TYPE, action)
     end
 
-    def constraint_for(root:, action:)
-      row_for(root&.id, AudienceQuery::CONSTRAINT_TYPE, action)
+    def constraint_for(root_id:, action:)
+      row_for(root_id, AudienceQuery::CONSTRAINT_TYPE, action)
     end
 
     private

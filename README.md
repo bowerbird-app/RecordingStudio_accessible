@@ -527,6 +527,12 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.66.1
+
+No Accessible migration. `effective_audience`, `authorized_action?`, and `set_audience_constraint!` are unchanged. Allow and deny stay the same.
+
+Audience checks use the root id stored on the recording. They do not load the root recording row. `AudienceQuery.constraint_recording_for` and `AudienceSnapshot#constraint_for` take `root_id:`. `AudienceSnapshot.load_for_root` takes that id.
+
 #### Upgrading to 0.66.0
 
 No Accessible migration. The `actor_id` path, last-manager guard, and helper signatures are unchanged.
@@ -2506,8 +2512,9 @@ Accessible stores two child recordables under types that enable
 
 Checking several recordings under one root reads that root's rules and
 constraints in one recordings query, then resolves each recording in memory.
-`effective_audience` and `authorized_action?` are still one recording at a
-time. A write in the same request clears the read, so the next check sees
+The root id is the recording's `root_recording_id`, or its own id when that
+column is blank. The root recording row is not loaded. `effective_audience`
+and `authorized_action?` are still one recording at a time. A write in the same request clears the read, so the next check sees
 the new rule. Allow and deny match a per-recording read, including a narrowed
 audience, a dependent grant, and a trashed rule or recording.
 

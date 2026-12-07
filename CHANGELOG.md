@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.66.1] - 2026-12-07
+
+### Changed
+- Audience checks read the root id already stored on the recording (`root_recording_id`, or the recording's own id). They no longer load the root recording row. Allow and deny stay the same. The query cache key is still `[:recording_studio_accessible_audience_root, id]`.
+
+### Upgrade notes
+- No Accessible migration. `effective_audience`, `authorized_action?`, and `set_audience_constraint!` keep the same arguments and the same results.
+- `AudienceQuery.constraint_recording_for` and `AudienceSnapshot#constraint_for` take `root_id:` instead of a root recording. `AudienceSnapshot.load_for_root` takes that id.
+
 ## [0.66.0] - 2026-12-07
 
 ### Added

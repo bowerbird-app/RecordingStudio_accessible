@@ -168,6 +168,60 @@ class AudienceResolutionParityTest < ActiveSupport::TestCase
     assert_operator large[:rules], :<, folders.size
   end
 
+  test "audience checks skip the root row for a root and a descendant" do
+    folder = add_folder("Signed in folder")
+    nested = add_page(folder, "Nested page")
+    RecordingStudioAccessible.set_audience!(recording: folder, action: KIT, audience: :signed_in, actor: @admin)
+    RecordingStudioAccessible.set_audience_constraint!(
+      root: @root, action: KIT, allowed_audiences: %i[signed_in granted], actor: @admin
+    )
+
+    root_fresh = reload_recording(@root)
+    folder_fresh = reload_recording(folder)
+    nested_fresh = reload_recording(nested)
+    [root_fresh, folder_fresh, nested_fresh].each do |recording|
+      assert_not recording.association(:root_recording).loaded?
+    end
+
+    cached = nil
+    with_query_cache do
+      ActiveRecord::Base.connection.clear_query_cache
+      cached = {
+        root: profile_audience(root_fresh, :granted),
+        folder: profile_audience(folder_fresh, :signed_in),
+        nested: profile_audience(nested_fresh, :granted)
+      }
+    end
+
+    cached.each_value do |profile|
+      assert_equal 0, profile[:root_loads], profile[:queries].inspect
+    end
+    assert_operator cached[:root][:audience_reads], :>, 0
+    assert_equal 0, cached[:folder][:audience_reads], cached[:folder][:queries].inspect
+    assert_equal 0, cached[:nested][:audience_reads], cached[:nested][:queries].inspect
+
+    uncached = nil
+    ActiveRecord::Base.uncached do
+      uncached = {
+        root: profile_audience(reload_recording(@root), :granted),
+        nested: profile_audience(reload_recording(nested), :granted)
+      }
+    end
+    uncached.each_value do |profile|
+      assert_equal 0, profile[:root_loads], profile[:queries].inspect
+      assert_operator profile[:audience_reads], :>, 0
+    end
+
+    assert_matches_legacy(root_fresh)
+    assert_matches_legacy(folder_fresh)
+    assert_matches_legacy(nested_fresh)
+    assert authorized_for(@outsider, folder_fresh)
+    refute authorized_for(nil, folder_fresh)
+    refute authorized_for(nil, nested_fresh)
+    assert authorized_for(@editor, root_fresh)
+    refute authorized_for(@outsider, root_fresh)
+  end
+
   private
 
   def assert_matches_legacy(recording, actors = [nil, @outsider, @editor, @dependent_actor])
@@ -205,10 +259,10 @@ class AudienceResolutionParityTest < ActiveSupport::TestCase
   end
 
   def legacy_snapshot(recording)
-    root = RecordingStudio.root_recording_or_self(recording)
+    root_id = recording.root_recording_id || recording.id
     rows = [
       RecordingStudioAccessible::AudienceQuery.rule_recording_for(recording: recording, action: KIT),
-      RecordingStudioAccessible::AudienceQuery.constraint_recording_for(root: root, action: KIT)
+      RecordingStudioAccessible::AudienceQuery.constraint_recording_for(root_id: root_id, action: KIT)
     ]
     RecordingStudioAccessible::AudienceSnapshot.new(rows.compact)
   end
@@ -249,6 +303,51 @@ class AudienceResolutionParityTest < ActiveSupport::TestCase
   def add_folder(name)
     folder = Folder.create!(workspace: @workspace, name: name, summary: name, position: 0)
     create_child_recording(recordable: folder, parent_recording: @root)
+  end
+
+  def add_page(folder_recording, title)
+    page = Page.create!(folder: folder_recording.recordable, title: title, summary: title, position: 0)
+    create_child_recording(recordable: page, parent_recording: folder_recording)
+  end
+
+  def reload_recording(recording)
+    RecordingStudio::Recording.find(recording.id)
+  end
+
+  def profile_audience(recording, expected)
+    root_id = (recording.root_recording_id || recording.id).to_s
+    queries = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*args|
+      payload = ActiveSupport::Notifications::Event.new(*args).payload
+      sql = payload[:sql].to_s
+      next if payload[:cached] || payload[:name] == "SCHEMA"
+      next if sql.match?(/\A(?:BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE|SHOW|SET)\b/i)
+
+      queries << { sql: sql, binds: Array(payload[:type_casted_binds]).map(&:to_s) }
+    end
+    assert_equal expected, audience_for(recording)
+    {
+      root_loads: queries.count { |query| root_row_load?(query, root_id) },
+      audience_reads: queries.count { |query| audience_table_read?(query) },
+      queries: queries
+    }
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+  end
+
+  def root_row_load?(query, root_id)
+    sql = query[:sql]
+    return false unless sql.include?("recording_studio_recordings")
+    return false if sql.match?(/root_recording_id|parent_recording_id|recordable_|JOIN/i)
+    return false unless sql.match?(/\bLIMIT\b/i)
+    return false unless sql.match?(/"id"\s*=/i)
+
+    query[:binds].include?(root_id) || sql.include?(root_id)
+  end
+
+  def audience_table_read?(query)
+    sql = query[:sql]
+    sql.include?("recording_studio_access_rules") || sql.include?("recording_studio_access_constraints")
   end
 
   def grant(actor, role, parent, depends_on: nil)

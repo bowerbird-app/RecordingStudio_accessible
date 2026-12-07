@@ -136,8 +136,9 @@ module RecordingStudioAccessible
         RecordingStudioAccessible.registered_audience?(name)
       end
 
-      # One load of this root's rules and constraints. The query cache serves
-      # the next check for that root until a write clears it.
+      # One load of this root's rules and constraints. The root id is already
+      # on the recording, so the root row stays unloaded. The query cache
+      # serves the next check for that root until a write clears it.
       def ensure_snapshot(recording, snapshot)
         return snapshot if snapshot
 
@@ -145,15 +146,15 @@ module RecordingStudioAccessible
       end
 
       def root_snapshot(recording)
-        root = RecordingStudio.root_recording_or_self(recording)
-        return if root.blank? || !root.respond_to?(:id) || root.id.blank?
+        root_id = recording.root_recording_id || recording.id
+        return if root_id.blank?
 
         cache = ActiveRecord::Base.connection_pool.query_cache
-        return AudienceSnapshot.load_for_root(root) unless cache.enabled?
+        return AudienceSnapshot.load_for_root(root_id) unless cache.enabled?
 
         # Same lifetime as the query cache: a write clears this with the SQL.
-        cache.compute_if_absent([:recording_studio_accessible_audience_root, root.id]) do
-          AudienceSnapshot.load_for_root(root)
+        cache.compute_if_absent([:recording_studio_accessible_audience_root, root_id]) do
+          AudienceSnapshot.load_for_root(root_id)
         end
       rescue StandardError
         nil
@@ -174,13 +175,13 @@ module RecordingStudioAccessible
       end
 
       def constraint_audiences(recording:, action:, snapshot: nil)
-        root = RecordingStudio.root_recording_or_self(recording)
-        return unless root
+        root_id = recording.root_recording_id || recording.id
+        return if root_id.blank?
 
         constraint_recording = if snapshot
-                                 snapshot.constraint_for(root: root, action: action)
+                                 snapshot.constraint_for(root_id: root_id, action: action)
                                else
-                                 AudienceQuery.constraint_recording_for(root: root, action: action)
+                                 AudienceQuery.constraint_recording_for(root_id: root_id, action: action)
                                end
         return unless constraint_recording
 

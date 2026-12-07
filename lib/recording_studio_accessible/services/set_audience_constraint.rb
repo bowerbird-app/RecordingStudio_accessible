@@ -93,7 +93,7 @@ module RecordingStudioAccessible
       end
 
       def upsert_constraint_recording!
-        existing = AudienceQuery.constraint_recording_for(root: @root, action: @action)
+        existing = AudienceQuery.constraint_recording_for(root_id: @root.id, action: @action)
         if existing
           current = Array(existing.recordable.allowed_audiences).map(&:to_s).sort
           return existing if current == stored_audience_names.sort
