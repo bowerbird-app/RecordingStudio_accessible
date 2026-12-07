@@ -204,15 +204,16 @@ class ActionAudiencesTest < Minitest::Test
     configure_kit(allowed: %i[public signed_in granted], default: :public, granted_roles: %i[view])
     constraint = constraint_recording(allowed_audiences: %w[signed_in granted])
 
-    RecordingStudio.stub(:root_recording_or_self, :root) do
+    recording = Struct.new(:id, :root_recording_id).new(11, 11)
+    RecordingStudioAccessible::AudienceSnapshot.stub(:load_for_root, nil) do
       RecordingStudioAccessible::AudienceQuery.stub(:constraint_recording_for, constraint) do
         RecordingStudioAccessible::AudienceQuery.stub(:rule_recording_for, nil) do
           allowed = RecordingStudioAccessible::AudienceResolver.allowed_audiences_for(
-            recording: :recording,
+            recording: recording,
             action: KIT
           )
           assert_equal %i[signed_in granted], allowed
-          assert_equal :granted, RecordingStudioAccessible.effective_audience(recording: :recording, action: KIT)
+          assert_equal :granted, RecordingStudioAccessible.effective_audience(recording: recording, action: KIT)
         end
       end
     end
