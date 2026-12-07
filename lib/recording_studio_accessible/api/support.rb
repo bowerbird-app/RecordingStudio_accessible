@@ -138,6 +138,25 @@ module RecordingStudioAccessible
         raise authorization_error(Copy.t("errors.not_authorized"))
       end
 
+      def reject_mixed_actor_and_email!
+        return unless param(:email).present? && param(:actor_id).present?
+
+        raise invalid_input_error(
+          Copy.t("errors.actor_or_email"),
+          details: [Copy.t("errors.actor_or_email")]
+        )
+      end
+
+      def require_actor_id_or_email!
+        reject_mixed_actor_and_email!
+        return if param(:email).present? || param(:actor_id).present?
+
+        raise invalid_input_error(
+          Copy.t("errors.actor_or_email"),
+          details: [Copy.t("errors.actor_or_email")]
+        )
+      end
+
       def raise_service_failure!(result)
         message = result.error.to_s
         details = Array(result.errors).presence || [message]

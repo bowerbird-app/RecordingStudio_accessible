@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.66.0] - 2026-12-07
+
+### Added
+- `revoke_access` accepts `email` as an alternative to `actor_id`. Pass exactly one. The same `actor_or_email` copy GrantAccess uses rejects both, and revoke also uses it when neither is passed.
+- An email that matches an account removes that person's direct grant on the recording and cancels any open invitation for that address through `Services::RevokeAccessInvitation`. The 200 JSON includes `invitation_cancelled`.
+- An email with no account still cancels an open invitation for that address. The 200 JSON is `revoked: true` and `invitation_cancelled: true`.
+- `errors.email_has_no_access` ("No one with that email has access here.") when the email has neither a direct grant nor an open invitation.
+
+### Changed
+- MCP and OpenAPI copy for `revoke_access` describe `actor_id` or `email`, and that open invitations are cancelled. They no longer say invitations stay stored. Grant, update, and revoke still name the list tool only when `list_access` is enabled on that type's public API.
+- The revoke 200 schema documents optional `invitation_cancelled`. The `actor_id` payload still returns `revoked` and `actor`.
+
+### Upgrade notes
+- No Accessible migration. The `actor_id` path, last-manager guard, and helper signatures are unchanged. `actor_id` is no longer required in the input contract because `email` is the other identifier.
+- Hosts that copy locale files should add `errors.email_has_no_access` ("No one with that email has access here.").
+
 ## [0.65.5] - 2026-12-07
 
 ### Fixed

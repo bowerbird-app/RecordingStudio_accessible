@@ -75,10 +75,11 @@ module RecordingStudioAccessible
 
       REVOKE_ACCESS = {
         type: "object",
-        required: %w[revoked actor],
+        required: %w[revoked],
         properties: {
           revoked: { type: "boolean" },
-          actor: ACTOR
+          actor: ACTOR,
+          invitation_cancelled: { type: "boolean" }
         }
       }.freeze
 

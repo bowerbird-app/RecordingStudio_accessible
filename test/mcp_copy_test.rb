@@ -22,7 +22,9 @@ class McpCopyTest < Minitest::Test
 
     assert_includes grant, "Pass actor_id from list_access_to_press_kit or the host's people lookup"
     assert_includes update, "Pass actor_id from list_access_to_press_kit and the role field."
-    assert_includes revoke, "Pass actor_id from list_access_to_press_kit."
+    assert_includes revoke, "Pass actor_id from list_access_to_press_kit, or pass email. Do not pass both."
+    assert_includes revoke, "Any open invitation for that email is cancelled as well."
+    refute_includes revoke, "does not cancel"
     refute_match(/\bAccess\b/, grant)
     refute_match(/\bAccess\b/, update)
     refute_match(/\bAccess\b/, revoke)
@@ -37,7 +39,8 @@ class McpCopyTest < Minitest::Test
 
     assert_includes grant, "Pass actor_id from the host's people lookup, or pass email to invite. Do not pass both."
     assert_includes update, "Pass actor_id of a person who has a direct grant here and the role field."
-    assert_includes revoke, "Pass actor_id of a person who has a direct grant here."
+    assert_includes revoke, "Pass actor_id of a person who has a direct grant here, or pass email. Do not pass both."
+    refute_includes revoke, "does not cancel"
     refute_includes grant, "list_access"
     refute_includes update, "list_access"
     refute_includes revoke, "list_access"
