@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.65.4] - 2026-12-07
+
+### Fixed
+- Grant, update, and revoke MCP tool descriptions name the matching list tool only when `list_access` is enabled on that type's public API. Hosts that omit `list_access` get actor_id wording that does not point at a tool the caller cannot see.
+
+### Upgrade notes
+- No Accessible migration. Grant checks, payloads, helper signatures, and tool names are unchanged. MCP descriptions for grant, update, and revoke change only when `list_access` is not on the public API for that type.
+
 ## [0.65.3] - 2026-12-04
 
 ### Fixed

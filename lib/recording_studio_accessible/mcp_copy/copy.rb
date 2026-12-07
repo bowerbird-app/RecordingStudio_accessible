@@ -21,6 +21,8 @@ module RecordingStudioAccessible
         "A second call for the same person revises the existing direct grant. It does not change an inherited grant.",
         "A role value this %<name>s does not accept is rejected. Returns the grant, or the pending invitation."
       ].freeze
+      GRANT_WITHOUT_LIST =
+        "Pass actor_id from the host's people lookup, or pass email to invite. Do not pass both."
       UPDATE = [
         "Changes the role field on a direct grant.",
         "The %<name>s must already exist, and direct grants must be enabled.",
@@ -29,6 +31,7 @@ module RecordingStudioAccessible
         "Changing the last person who can manage grants on this %<name>s is rejected.",
         "If the stored role already matches, the call succeeds and nothing changes. Returns the updated grant."
       ].freeze
+      UPDATE_WITHOUT_LIST = "Pass actor_id of a person who has a direct grant here and the role field."
       REVOKE = [
         "Removes a direct grant so that person no longer has it on this %<name>s.",
         "The %<name>s must already exist, and direct grants must be enabled.",
@@ -37,6 +40,7 @@ module RecordingStudioAccessible
         "Removing the last person who can manage grants on this %<name>s is rejected.",
         "Returns revoked true and the person who was removed."
       ].freeze
+      REVOKE_WITHOUT_LIST = "Pass actor_id of a person who has a direct grant here."
 
       module_function
 
@@ -50,11 +54,22 @@ module RecordingStudioAccessible
       end
 
       def description(action, label, list_tool:)
-        descriptions.fetch(action.to_sym).map { |sentence| fill(sentence, label, list_tool) }.join(" ")
+        fallback = {
+          grant_access: GRANT_WITHOUT_LIST,
+          update_access: UPDATE_WITHOUT_LIST,
+          revoke_access: REVOKE_WITHOUT_LIST
+        }
+        descriptions.fetch(action.to_sym).map do |sentence|
+          text = list_tool.nil? && sentence.include?("%<list_tool>s") ? fallback.fetch(action.to_sym) : sentence
+          fill(text, label, list_tool)
+        end.join(" ")
       end
 
       def fill(sentence, label, list_tool)
-        sentence.gsub("%<name>s", label.to_s.downcase).gsub("%<list_tool>s", list_tool.to_s)
+        filled = sentence.gsub("%<name>s", label.to_s.downcase)
+        return filled if list_tool.nil?
+
+        filled.gsub("%<list_tool>s", list_tool.to_s)
       end
 
       def descriptions

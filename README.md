@@ -1853,7 +1853,10 @@ For a press kit whose public name is `PressKit`, the tools are:
 
 The tools are grouped under that type. There is no shared `grant_access` tool
 and no Access group. Pass `id` as the recording id. The tool name already
-says the type. Do not send a Ruby class name.
+says the type. Do not send a Ruby class name. Grant, update, and revoke
+descriptions name the list tool only when `list_access` is on that type's
+public API. Otherwise they tell the caller to pass `actor_id` without naming
+a tool.
 
 Include them on the host server:
 
