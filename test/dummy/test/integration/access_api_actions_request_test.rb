@@ -145,6 +145,50 @@ class AccessApiActionsRequestTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "admin revoke_access by email is 200 and editor is 403 through the dispatcher" do
+    email = "dispatcher-revoke-invite@example.com"
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: @root.id)
+
+    post_access_action(
+      @root,
+      :revoke_access,
+      token_for(@admin_access, "Admin revoke email"),
+      params: { email: email }
+    )
+    assert_response :success
+    body = JSON.parse(response.body)
+    assert_equal true, body.fetch("revoked")
+    assert_equal true, body.fetch("invitation_cancelled")
+    assert invitation.reload.revoked?
+
+    leftover = "dispatcher-editor-revoke@example.com"
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: leftover,
+      role: :view,
+      manager_actor: @admin
+    )
+    leftover_invitation = RecordingStudioAccessible::AccessInvitation.find_by!(
+      email: leftover,
+      recording_id: @root.id
+    )
+
+    post_access_action(
+      @root,
+      :revoke_access,
+      token_for(@editor_access, "Editor revoke email"),
+      params: { email: leftover }
+    )
+    assert_response :forbidden
+    assert leftover_invitation.reload.unclosed?
+  end
+
   test "admin revoke_access is 200 through the dispatcher" do
     invitee = create_user("api-request-revokee@example.com")
     create_direct_access_recording(actor: invitee, role: :view, parent_recording: @root)

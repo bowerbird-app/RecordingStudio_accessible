@@ -527,6 +527,12 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.66.0
+
+No Accessible migration. The `actor_id` path, last-manager guard, and helper signatures are unchanged.
+
+`revoke_access` accepts `actor_id` or `email`, not both. Both is `errors.actor_or_email` ("Give an actor id or an email, not both."). Neither is `errors.give_actor_or_email` ("Give an actor id or an email."). An email that matches an account removes that person's direct grant here and cancels any unclosed invitation for that address. Unclosed includes expired invitations. Accepted invitations are not cancelled. An email with no account still cancels an unclosed invitation, expired ones included. Neither a grant nor an unclosed invitation on this recording returns `errors.email_has_no_access` ("No one with that email has access here."). Inherited-only access by email is that same "no access here" error. Hosts that copy locale files should add those keys. The grant revoke and the invitation cancel are not one transaction. See [Access management over Recording Studio API](#access-management-over-recording-studio-api).
+
 #### Upgrading to 0.65.1
 
 No Accessible migration. `role_for` and `authorized?` are unchanged. `roles_for(recording)` still returns the declared role names.
@@ -1775,21 +1781,29 @@ add a runtime gemspec dependency on `recording_studio_api`.
 | `list_access` | none | `{ grants: [...] }` with `status` (`granted`, `pending`, or `expired`). Granted rows include actor (`id`, `type`, `label`), `role`, `source_recording` (`id`, `type`, `label`), `inherited`, and `effective_role`. Pending invitation rows include `email`, `role`, and `source_recording`. |
 | `grant_access` | `email` plus `role`, or `actor_id` plus `role` (`actor_type` defaults to User when User is allowed). `role` is a name the type accepts. The docs do not list the built-in names | granted row, or `{ invited: true, email, role, notice }` |
 | `update_access` | `actor_id`, `role`, optional `actor_type`. Same `role` description as `grant_access` | updated direct grant |
-| `revoke_access` | `actor_id`, optional `actor_type` | `{ revoked: true, actor }` |
+| `revoke_access` | `actor_id` or `email` (not both), optional `actor_type`. `actor_type` defaults to User when User is allowed | `{ revoked: true, actor }` on `actor_id`. An email call also returns `invitation_cancelled`. Invitation-only is `{ revoked: true, invitation_cancelled: true }` |
 
 Email is the people path and matches the manage-access form (`invite_access`).
 `actor_id` grants, updates, and revokes default `actor_type` to `User` when
 `User` is in `access_actor_types`. Otherwise `actor_type` is required. Grants
 are limited to the types returned by `access_management_actor_scope`
 (`grantable_actors_for`). Do not mix `email` with `actor_id`.
-`update_access` and `revoke_access` change or remove a direct grant for that
-actor on this recording. They refuse inherited grants; change the source
-recording instead. They also refuse when the grant's current role is above the
-manager's ceiling. That failure is `errors.role_exceeds_manager`, the same copy
-a grant above the ceiling already returns. They also refuse a write that would
-remove the last effective admin (HTTP 422). Revoke uses
+`update_access` changes a direct grant for that actor on this recording.
+`revoke_access` removes a direct grant for `actor_id`, or for an email the host
+can resolve. An email call also cancels any unclosed invitation for that
+address on this recording, expired ones included, through the same
+`InviteUnclosed` query invite uses. Accepted invitations are not cancelled. An
+email with no account still cancels an unclosed invitation. They
+refuse inherited grants; change the source recording instead. They also refuse
+when the grant's current role is above the manager's ceiling. That failure is
+`errors.role_exceeds_manager`, the same copy a grant above the ceiling already
+returns. They also refuse a write that would remove the last effective admin
+(HTTP 422), including revoke by email. Revoke uses
 `recording_studio.accessible.errors.last_admin`. A last-admin role change uses
-`errors.last_admin_role_change`.
+`errors.last_admin_role_change`. An email with neither a direct grant nor an
+unclosed invitation uses `errors.email_has_no_access`. Inherited-only access by
+email is that same "no access here" error. The grant revoke and the invitation
+cancel are not one transaction.
 
 Host gems can set the OpenAPI title, description, and docs-group `tag_suffix` for one recordable type. Other types keep the generic Accessible copy.
 
@@ -1849,14 +1863,14 @@ For a press kit whose public name is `PressKit`, the tools are:
 | `list_access_to_press_kit` | Lists who can use this press kit, including pending invitations. |
 | `grant_access_to_press_kit` | Writes a direct grant, or stores an invitation. The press kit must already exist. |
 | `update_access_to_press_kit` | Changes a direct grant. The press kit must already exist. |
-| `revoke_access_to_press_kit` | Removes a direct grant. The press kit must already exist. |
+| `revoke_access_to_press_kit` | Removes a direct grant, or cancels an open invitation. Pass `actor_id` or `email`, not both. The press kit must already exist. |
 
 The tools are grouped under that type. There is no shared `grant_access` tool
 and no Access group. Pass `id` as the recording id. The tool name already
 says the type. Do not send a Ruby class name. Grant, update, and revoke
 descriptions name the list tool only when `list_access` is on that type's
-public API. Otherwise they tell the caller to pass `actor_id` without naming
-a tool.
+public API. Otherwise they tell the caller to pass `actor_id` (and, for grant
+and revoke, `email`) without naming a tool.
 
 Include them on the host server:
 

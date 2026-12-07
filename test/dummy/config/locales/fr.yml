@@ -123,6 +123,8 @@ fr:
         recording_required: "L’élément est obligatoire"
         actor_required: "La personne est obligatoire"
         actor_or_email: "Donnez un identifiant de personne ou un e-mail, pas les deux."
+        give_actor_or_email: "Donnez un identifiant de personne ou un e-mail."
+        email_has_no_access: "Personne avec cet e-mail n’a d’accès ici."
         inherited_access: "Cet accès vient de %{source_label}. Modifiez-le là-bas."
         access_recording_required: "L’accès est obligatoire"
         access_recording_invalid: "L’accès n’est pas valide"

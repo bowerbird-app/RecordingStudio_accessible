@@ -142,7 +142,6 @@ RecordingStudioAccessible::Api.const_set(
       fields: {
         actor_id: {
           type: :string,
-          required: true,
           allow_blank: false,
           description: RecordingStudioAccessible::Api::OpenapiCopy::ACTOR_ID_REVOKE
         },
@@ -150,6 +149,11 @@ RecordingStudioAccessible::Api.const_set(
           type: :string,
           allow_blank: false,
           description: RecordingStudioAccessible::Api::OpenapiCopy::ACTOR_TYPE
+        },
+        email: {
+          type: :string,
+          allow_blank: false,
+          description: RecordingStudioAccessible::Api::OpenapiCopy::EMAIL_REVOKE
         }
       },
       openapi: {

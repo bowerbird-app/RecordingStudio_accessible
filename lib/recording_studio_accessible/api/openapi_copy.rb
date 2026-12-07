@@ -7,12 +7,12 @@ module RecordingStudioAccessible
       LIST_ACCESS_TITLE = "List access"
       GRANT_ACCESS_TITLE = "Grant access"
       UPDATE_ACCESS_TITLE = "Update a direct grant"
-      REVOKE_ACCESS_TITLE = "Revoke a direct grant"
+      REVOKE_ACCESS_TITLE = "Revoke a direct grant or an open invitation"
 
       LIST_ACCESS_SUMMARY = "Return grants and email invitations for one recording."
       GRANT_ACCESS_SUMMARY = "Store a direct grant, or an invitation for an email address."
       UPDATE_ACCESS_SUMMARY = "Replace the role stored on one direct grant."
-      REVOKE_ACCESS_SUMMARY = "Delete one direct grant from this recording."
+      REVOKE_ACCESS_SUMMARY = "Delete one direct grant from this recording, or cancel an open invitation."
 
       LIST_ACCESS = [
         "Member POST with no JSON body.",
@@ -61,13 +61,18 @@ module RecordingStudioAccessible
       REVOKE_ACCESS = [
         "Member POST.",
         "The path selects the recording, and direct access has to be on.",
-        "The JSON body is actor_id and an optional actor_type.",
+        "The JSON body identifies one person with actor_id and an optional actor_type, or an email.",
+        "A body that sends actor_id and email together is rejected. So is a body that sends neither.",
         "An omitted actor_type defaults to User when that type is allowed.",
-        "The matching direct grant is deleted.",
-        "Inherited grants stay on their parent, and open invitations stay stored.",
-        "Unknown people, a disallowed actor_type, a missing direct grant, and an inherited grant are rejected.",
+        "An email the host can resolve removes that person's direct grant here, and cancels any open invitation.",
+        "An email with no account still cancels an open invitation for that address.",
+        "An email with no direct grant and no open invitation is rejected.",
+        "Inherited grants stay on their parent.",
+        "Unknown people, a disallowed actor_type, a missing direct grant on an actor_id request, " \
+        "and an inherited grant are rejected.",
         "A delete that would leave the recording with nobody who can manage grants is rejected.",
-        "The 200 JSON is revoked true plus the actor that was removed."
+        "The 200 JSON is revoked true plus the actor that was removed on an actor_id request.",
+        "An email request also returns invitation_cancelled."
       ].join(" ").freeze
 
       ACTOR_ID_GRANT =
@@ -87,17 +92,25 @@ module RecordingStudioAccessible
       ROLE_UPDATE =
         "Replacement role name. A type may declare names of its own. An unknown name is rejected. A name " \
         "the caller may not assign is rejected."
-      ACTOR_ID_REVOKE = "Identifier of the person whose direct grant should be deleted."
+      ACTOR_ID_REVOKE =
+        "Identifier of the person whose direct grant should be deleted. Required when the body does not " \
+        "include email. Leave it out when removing someone by email."
+      EMAIL_REVOKE =
+        "Address of the person to remove when the body does not include actor_id. Stored in lowercase. " \
+        "A matching account loses its direct grant here. An open invitation for that address is cancelled. " \
+        "An address with neither is rejected."
 
       LIST_OK = "JSON object with a grants array of grant rows and invitation rows."
       GRANT_OK = "JSON for the stored direct grant, or for the stored invitation."
       UPDATE_OK = "JSON for the direct grant after the role is replaced."
-      REVOKE_OK = "JSON with revoked true and the removed actor."
+      REVOKE_OK =
+        "JSON with revoked true, the removed actor when a grant was deleted, " \
+        "and invitation_cancelled on an email request."
       FORBIDDEN = "The caller cannot manage access on this recording."
       MISSING = "The recording is missing, or direct access is off."
       GRANT_INVALID = "The JSON body cannot be stored as a grant or an invitation."
       UPDATE_INVALID = "The JSON body cannot be applied to a direct grant."
-      REVOKE_INVALID = "The JSON body cannot delete a direct grant."
+      REVOKE_INVALID = "The JSON body cannot delete a direct grant or cancel an invitation."
     end
   end
 end

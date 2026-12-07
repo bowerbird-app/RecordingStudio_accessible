@@ -83,6 +83,8 @@ en:
         recording_required: "Recording is required"
         actor_required: "Actor is required"
         actor_or_email: "Give an actor id or an email, not both."
+        give_actor_or_email: "Give an actor id or an email."
+        email_has_no_access: "No one with that email has access here."
         inherited_access: "That access comes from %{source_label}. Change it there."
         access_recording_required: "Access recording is required"
         access_recording_invalid: "That person doesn't have direct access here, so there's nothing to change or remove."

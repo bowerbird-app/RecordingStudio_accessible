@@ -67,6 +67,8 @@ class AccessApiActionsTest < ActiveSupport::TestCase
       admin_context(@root, actor_id: @viewer.id.to_s, actor_type: "User")
     )
     assert_equal true, revoked.fetch(:revoked)
+    assert_equal @viewer.id, revoked.fetch(:actor).fetch(:id)
+    refute revoked.key?(:invitation_cancelled)
     refute RecordingStudioAccessible.authorized?(actor: @viewer, recording: @root, role: :view)
   end
 
@@ -374,7 +376,7 @@ class AccessApiActionsTest < ActiveSupport::TestCase
     %w[grants inherited role effective_role actor source_recording status email].each do |key|
       assert_includes schema_property_names(list), key
     end
-    %w[revoked actor id type label].each do |key|
+    %w[revoked actor invitation_cancelled id type label].each do |key|
       assert_includes schema_property_names(revoke), key
     end
     %w[invited inherited role effective_role actor source_recording].each do |key|
@@ -553,6 +555,201 @@ class AccessApiActionsTest < ActiveSupport::TestCase
       )
     end
     assert_equal "Email is invalid", error.message
+  end
+
+  test "revoke_access by email removes a matching account's grant" do
+    revoked = RecordingStudioAccessible::Api::RevokeAccess.call(
+      admin_context(@root, email: @editor.email)
+    )
+
+    assert_equal true, revoked.fetch(:revoked)
+    assert_equal false, revoked.fetch(:invitation_cancelled)
+    assert_equal @editor.id, revoked.fetch(:actor).fetch(:id)
+    refute RecordingStudioAccessible.authorized?(actor: @editor, recording: @root, role: :edit)
+  end
+
+  test "revoke_access by email removes a grant and cancels an open invitation" do
+    email = "granted-and-invited@example.com"
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    person = create_user(email)
+    create_direct_access_recording(actor: person, role: :view, parent_recording: @root)
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: @root.id)
+    assert invitation.unclosed?
+
+    revoked = RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root, email: email))
+
+    assert_equal true, revoked.fetch(:revoked)
+    assert_equal true, revoked.fetch(:invitation_cancelled)
+    assert_equal person.id, revoked.fetch(:actor).fetch(:id)
+    refute RecordingStudioAccessible.authorized?(actor: person, recording: @root, role: :view)
+    assert invitation.reload.revoked?
+  end
+
+  test "revoke_access by email cancels an open invitation when there is no account" do
+    email = "invite-only@example.com"
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: @root.id)
+
+    revoked = RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root, email: email))
+
+    assert_equal true, revoked.fetch(:revoked)
+    assert_equal true, revoked.fetch(:invitation_cancelled)
+    refute revoked.key?(:actor)
+    assert invitation.reload.revoked?
+  end
+
+  test "revoke_access by email with neither a grant nor an invitation is rejected" do
+    error = assert_raises(invalid_input_error_class) do
+      RecordingStudioAccessible::Api::RevokeAccess.call(
+        admin_context(@root, email: "nobody-here@example.com")
+      )
+    end
+    assert_equal "No one with that email has access here.", error.message
+  end
+
+  test "revoke_access rejects actor_id mixed with email" do
+    error = assert_raises(invalid_input_error_class) do
+      RecordingStudioAccessible::Api::RevokeAccess.call(
+        admin_context(@root, actor_id: @editor.id.to_s, actor_type: "User", email: @editor.email)
+      )
+    end
+    assert_equal "Give an actor id or an email, not both.", error.message
+    assert RecordingStudioAccessible.authorized?(actor: @editor, recording: @root, role: :edit)
+  end
+
+  test "revoke_access rejects neither actor_id nor email" do
+    error = assert_raises(invalid_input_error_class) do
+      RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root))
+    end
+    assert_equal "Give an actor id or an email.", error.message
+  end
+
+  test "revoke_access by email on A leaves a grant and open invite on B" do
+    email = "grant-and-invite-on-b@example.com"
+    workspace_b = Workspace.create!(name: "Email Revoke Workspace B")
+    root_b = create_root_recording(workspace_b)
+    create_direct_access_recording(actor: @admin, role: :admin, parent_recording: root_b)
+    RecordingStudioAccessible.invite_access(
+      recording: root_b,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    person = create_user(email)
+    create_direct_access_recording(actor: person, role: :view, parent_recording: root_b)
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: root_b.id)
+
+    error = assert_raises(invalid_input_error_class) do
+      RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root, email: email))
+    end
+
+    assert_equal "No one with that email has access here.", error.message
+    assert RecordingStudioAccessible.authorized?(actor: person, recording: root_b, role: :view)
+    assert invitation.reload.unclosed?
+  end
+
+  test "revoke_access by email normalizes padding and case" do
+    raw = "  Editor@Example.COM  "
+    email = RecordingStudioAccessible::AccessInvitation.normalize_email(raw)
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    person = create_user(email)
+    create_direct_access_recording(actor: person, role: :view, parent_recording: @root)
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: @root.id)
+
+    revoked = RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root, email: raw))
+
+    assert_equal true, revoked.fetch(:revoked)
+    assert_equal true, revoked.fetch(:invitation_cancelled)
+    assert_equal person.id, revoked.fetch(:actor).fetch(:id)
+    refute RecordingStudioAccessible.authorized?(actor: person, recording: @root, role: :view)
+    assert invitation.reload.revoked?
+  end
+
+  test "revoke_access by email cancels an expired unclosed invitation" do
+    email = "expired-unclosed-revoke@example.com"
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: @root.id)
+    invitation.update!(expires_at: 1.hour.ago)
+    assert invitation.reload.unclosed?
+    assert invitation.expired?
+
+    revoked = RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root, email: email))
+
+    assert_equal true, revoked.fetch(:revoked)
+    assert_equal true, revoked.fetch(:invitation_cancelled)
+    refute revoked.key?(:actor)
+    assert invitation.reload.revoked?
+    refute invitation.unclosed?
+  end
+
+  test "revoke_access by email leaves an accepted invitation in place" do
+    email = "accepted-invite@example.com"
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: @root.id)
+    person = create_user(email)
+    accepted = RecordingStudioAccessible.accept_access_invitation(invitation: invitation, actor: person)
+    assert accepted.success?
+    assert invitation.reload.accepted?
+
+    revoked = RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root, email: email))
+
+    assert_equal true, revoked.fetch(:revoked)
+    assert_equal false, revoked.fetch(:invitation_cancelled)
+    assert_equal person.id, revoked.fetch(:actor).fetch(:id)
+    refute RecordingStudioAccessible.authorized?(actor: person, recording: @root, role: :view)
+    assert invitation.reload.accepted?
+    refute invitation.revoked?
+  end
+
+  test "revoke_access by email on A does not use a grant on workspace B" do
+    workspace_b = Workspace.create!(name: "Email Only On B")
+    root_b = create_root_recording(workspace_b)
+    person = create_user("user-only-on-b@example.com")
+    create_direct_access_recording(actor: person, role: :edit, parent_recording: root_b)
+
+    error = assert_raises(invalid_input_error_class) do
+      RecordingStudioAccessible::Api::RevokeAccess.call(admin_context(@root, email: person.email))
+    end
+
+    assert_equal "No one with that email has access here.", error.message
+    refute_includes error.message, workspace_b.name
+    assert RecordingStudioAccessible.authorized?(actor: person, recording: root_b, role: :edit)
+    refute RecordingStudioAccessible.authorized?(actor: person, recording: @root, role: :view)
+  end
+
+  test "revoke_access of the last admin by email is 422 with last_admin copy" do
+    error = assert_raises(invalid_input_error_class) do
+      RecordingStudioAccessible::Api::RevokeAccess.call(
+        admin_context(@root, email: @admin.email)
+      )
+    end
+    assert_equal "Add another admin before removing the last one.", error.message
+    assert RecordingStudioAccessible.authorized?(actor: @admin, recording: @root, role: :admin)
   end
 
   test "actor_id cannot mix with email" do

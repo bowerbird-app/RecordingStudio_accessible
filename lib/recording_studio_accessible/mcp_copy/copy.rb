@@ -33,14 +33,17 @@ module RecordingStudioAccessible
       ].freeze
       UPDATE_WITHOUT_LIST = "Pass actor_id of a person who has a direct grant here and the role field."
       REVOKE = [
-        "Removes a direct grant so that person no longer has it on this %<name>s.",
+        "Removes a direct grant so that person no longer has it on this %<name>s, or cancels an open invitation.",
         "The %<name>s must already exist, and direct grants must be enabled.",
-        "Pass actor_id from %<list_tool>s.",
-        "It does not change an inherited grant, and it does not cancel a pending invitation.",
+        "Pass actor_id from %<list_tool>s, or pass email. Do not pass both.",
+        "If that email belongs to an account, the direct grant here is removed.",
+        "Any open invitation for that email is cancelled as well.",
+        "If there is no account, an open invitation for that email is cancelled.",
+        "It does not change an inherited grant.",
         "Removing the last person who can manage grants on this %<name>s is rejected.",
-        "Returns revoked true and the person who was removed."
+        "Returns revoked true. An email call also returns invitation_cancelled."
       ].freeze
-      REVOKE_WITHOUT_LIST = "Pass actor_id of a person who has a direct grant here."
+      REVOKE_WITHOUT_LIST = "Pass actor_id of a person who has a direct grant here, or pass email. Do not pass both."
 
       module_function
 
@@ -49,7 +52,7 @@ module RecordingStudioAccessible
           "list_access" => "List who can use this #{label}",
           "grant_access" => "Grant someone this #{label}",
           "update_access" => "Change a direct grant on this #{label}",
-          "revoke_access" => "Remove a direct grant on this #{label}"
+          "revoke_access" => "Remove a direct grant or an open invitation on this #{label}"
         }.fetch(action.to_s)
       end
 
@@ -81,7 +84,7 @@ module RecordingStudioAccessible
           "list_access" => "grants on this recording",
           "grant_access" => "the grant or the pending invitation",
           "update_access" => "the updated direct grant",
-          "revoke_access" => "the removed grant"
+          "revoke_access" => "revoked true, and invitation_cancelled when email was used"
         }.fetch(action.to_s)
       end
 

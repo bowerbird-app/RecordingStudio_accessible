@@ -64,6 +64,16 @@ class ApiTest < Minitest::Test
     end
   end
 
+  def test_revoke_access_accepts_actor_id_or_email
+    fields = RecordingStudioAccessible::Api::ACTION_DEFINITIONS.fetch(:revoke_access).fetch(:fields)
+
+    refute fields.fetch(:actor_id).key?(:required)
+    refute fields.fetch(:email).key?(:required)
+    assert_equal false, fields.fetch(:email).fetch(:allow_blank)
+    assert_includes fields.fetch(:email).fetch(:description), "open invitation"
+    assert_includes fields.fetch(:actor_id).fetch(:description), "Leave it out when removing someone by email."
+  end
+
   def test_grant_and_update_access_role_fields_omit_built_in_names_and_enum
     %i[grant_access update_access].each do |action|
       role_field = RecordingStudioAccessible::Api::ACTION_DEFINITIONS
@@ -104,8 +114,11 @@ class ApiTest < Minitest::Test
 
     assert_includes schema_property_names(revoke), "revoked"
     assert_includes schema_property_names(revoke), "actor"
+    assert_includes schema_property_names(revoke), "invitation_cancelled"
     assert_includes schema_property_names(revoke), "id"
     assert_includes schema_property_names(revoke), "label"
+    refute_includes schema_required_names(revoke), "actor"
+    assert_includes schema_required_names(revoke), "revoked"
 
     assert_includes schema_property_names(update), "invited"
     assert_includes schema_property_names(update), "inherited"
@@ -128,6 +141,7 @@ class ApiTest < Minitest::Test
     assert_equal RecordingStudioAccessible::Api::LIST_ACCESS_DESCRIPTION,
                  openapi_for(:list_access).fetch(:description)
     assert_equal copy::REVOKE_ACCESS_TITLE, openapi_for(:revoke_access).fetch(:title)
+    assert_includes copy::REVOKE_ACCESS_TITLE, "open invitation"
     assert_equal copy::REVOKE_ACCESS_SUMMARY, openapi_for(:revoke_access).fetch(:summary)
     assert_equal RecordingStudioAccessible::Api::REVOKE_ACCESS_DESCRIPTION,
                  openapi_for(:revoke_access).fetch(:description)
@@ -427,6 +441,13 @@ class ApiTest < Minitest::Test
 
   def openapi_for(action)
     RecordingStudioAccessible::Api::ACTION_DEFINITIONS.fetch(action).fetch(:openapi)
+  end
+
+  def schema_required_names(node)
+    return [] if node.nil?
+    return [] unless node.is_a?(Hash)
+
+    Array(node[:required] || node["required"]).map(&:to_s)
   end
 
   def schema_property_names(node)

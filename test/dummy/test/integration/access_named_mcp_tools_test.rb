@@ -142,7 +142,8 @@ class AccessNamedMcpToolsTest < ActionDispatch::IntegrationTest
       revoke = RecordingStudioAccessible::McpCopy.tool_registration(:revoke_access, "PressKit").fetch(:description)
       assert_includes grant, "Pass actor_id from the host's people lookup, or pass email to invite. Do not pass both."
       assert_includes update, "Pass actor_id of a person who has a direct grant here and the role field."
-      assert_includes revoke, "Pass actor_id of a person who has a direct grant here."
+      assert_includes revoke, "Pass actor_id of a person who has a direct grant here, or pass email. Do not pass both."
+      refute_includes revoke, "does not cancel"
     end
 
     named = RecordingStudioAccessible::McpCopy.tool_name(:grant_access, "NamedMcpProbe::Kit")
@@ -209,6 +210,25 @@ class AccessNamedMcpToolsTest < ActionDispatch::IntegrationTest
     allowed = call_tool(@admin_token, "revoke_access", arguments)
     refute allowed.dig("result", "isError"), allowed.to_json
     refute RecordingStudioAccessible.authorized?(actor: @invitee, recording: @root, role: :view)
+    refute payload(allowed).key?("invitation_cancelled")
+  end
+
+  test "revoke_access by email cancels an open invitation" do
+    email = "mcp-invite-only-#{SecureRandom.hex(3)}@example.com"
+    RecordingStudioAccessible.invite_access(
+      recording: @root,
+      email: email,
+      role: :view,
+      manager_actor: @admin
+    )
+    invitation = RecordingStudioAccessible::AccessInvitation.find_by!(email: email, recording_id: @root.id)
+
+    allowed = call_tool(@admin_token, "revoke_access", { email: email })
+    refute allowed.dig("result", "isError"), allowed.to_json
+    body = payload(allowed)
+    assert_equal true, body.fetch("revoked")
+    assert_equal true, body.fetch("invitation_cancelled")
+    assert invitation.reload.revoked?
   end
 
   test "a grant with missing input is a tool error" do
@@ -239,7 +259,7 @@ class AccessNamedMcpToolsTest < ActionDispatch::IntegrationTest
 
   def payload(body)
     structured = body.dig("result", "structuredContent")
-    return structured if structured.is_a?(Hash) && structured.key?("grants")
+    return structured if structured.is_a?(Hash) && (structured.key?("grants") || structured.key?("revoked"))
 
     JSON.parse(body.dig("result", "content", 0, "text").to_s)
   end

@@ -28,15 +28,6 @@ module RecordingStudioAccessible
 
       private
 
-      def reject_mixed_actor_and_email!
-        return unless param(:email).present? && param(:actor_id).present?
-
-        raise invalid_input_error(
-          Copy.t("errors.actor_or_email"),
-          details: [Copy.t("errors.actor_or_email")]
-        )
-      end
-
       def invite_by_email(email)
         result = RecordingStudioAccessible.invite_access(
           recording: recording,
@@ -132,15 +123,69 @@ module RecordingStudioAccessible
     class RevokeAccess < Handler
       def call
         authorize_management!
+        require_actor_id_or_email!
+        return revoke_by_email(param(:email)) if param(:email).present?
+
+        revoke_by_actor
+      end
+
+      private
+
+      def revoke_by_actor
         actor = find_actor!
+        revoke_direct_grant!(actor)
+        { revoked: true, actor: Payload.actor(actor) }
+      end
+
+      def revoke_by_email(email)
+        normalized = AccessInvitation.normalize_email(email)
+        actor = resolve_actor_for_email(normalized)
+        invitation = Services::InviteUnclosed.unclosed_invitation_for(recording: recording, email: normalized)
+        access_recording = grant_list.direct_row_for(actor)&.access_recording if actor
+
+        revoke_email_targets(actor, access_recording, invitation)
+        email_revoke_payload(actor, access_recording, invitation)
+      end
+
+      def resolve_actor_for_email(email)
+        RecordingStudioAccessible.configuration.resolve_actor_for_email(controller: nil, email: email)
+      end
+
+      def revoke_email_targets(actor, access_recording, invitation)
+        raise_email_has_no_access! unless access_recording || invitation
+
+        revoke_direct_grant!(actor, access_recording: access_recording) if access_recording
+        cancel_open_invitation(invitation) if invitation
+      end
+
+      def email_revoke_payload(actor, access_recording, invitation)
+        payload = { revoked: true, invitation_cancelled: invitation.present? }
+        payload[:actor] = Payload.actor(actor) if access_recording
+        payload
+      end
+
+      def revoke_direct_grant!(actor, access_recording: nil)
         result = RecordingStudioAccessible.revoke_access(
           recording: recording,
-          access_recording: direct_access_recording_for!(actor),
+          access_recording: access_recording || direct_access_recording_for!(actor),
           manager_actor: manager_actor
         )
         raise_service_failure!(result) if result.failure?
+      end
 
-        { revoked: true, actor: Payload.actor(actor) }
+      def cancel_open_invitation(invitation)
+        result = RecordingStudioAccessible.revoke_access_invitation(
+          invitation: invitation,
+          manager_actor: manager_actor
+        )
+        raise_service_failure!(result) if result.failure?
+      end
+
+      def raise_email_has_no_access!
+        raise invalid_input_error(
+          Copy.t("errors.email_has_no_access"),
+          details: [Copy.t("errors.email_has_no_access")]
+        )
       end
     end
   end
