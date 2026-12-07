@@ -464,6 +464,7 @@ class ApiTest < Minitest::Test
       [
         copy.title(action, "Press kit"),
         copy.description(action, "Press kit", list_tool: "list_access_to_press_kit"),
+        copy.description(action, "Press kit", list_tool: nil),
         copy.output(action)
       ]
     end

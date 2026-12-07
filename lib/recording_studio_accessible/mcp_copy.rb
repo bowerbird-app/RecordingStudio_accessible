@@ -45,9 +45,10 @@ module RecordingStudioAccessible
     end
 
     def copy_fields(action, label, type)
+      list_tool = tool_name(:list_access, type) if action_enabled?(type, :list_access)
       {
         title: Copy.title(action, label),
-        description: Copy.description(action, label, list_tool: tool_name(:list_access, type)),
+        description: Copy.description(action, label, list_tool: list_tool),
         input: { "id" => { description: format(Copy::ID_DESCRIPTION, label: label) } },
         output: Copy.output(action)
       }

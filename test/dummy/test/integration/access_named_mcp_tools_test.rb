@@ -120,10 +120,30 @@ class AccessNamedMcpToolsTest < ActionDispatch::IntegrationTest
     assert_includes registration.fetch(:description), "must already exist"
     assert_includes registration.fetch(:description), "The role field is required."
     assert_includes registration.fetch(:description), "list_access_to_press_kit"
+    %i[grant_access update_access revoke_access].each do |action|
+      description = RecordingStudioAccessible::McpCopy.tool_registration(action, "PressKit").fetch(:description)
+      assert_includes description, "list_access_to_press_kit"
+    end
     refute_match FORBIDDEN, registration.fetch(:title)
     refute_match FORBIDDEN, registration.fetch(:description)
     refute_match(/\bAccess\b/, registration.fetch(:title))
     refute_match(/\bAccess\b/, registration.fetch(:description))
+
+    RecordingStudioAccessible::McpCopy.stub(:action_enabled?, lambda { |_type, action|
+      action.to_sym != :list_access
+    }) do
+      %i[grant_access update_access revoke_access].each do |action|
+        description = RecordingStudioAccessible::McpCopy.tool_registration(action, "PressKit").fetch(:description)
+        refute_includes description, "list_access"
+        refute_match(/\bAccess\b/, description)
+      end
+      grant = RecordingStudioAccessible::McpCopy.tool_registration(:grant_access, "PressKit").fetch(:description)
+      update = RecordingStudioAccessible::McpCopy.tool_registration(:update_access, "PressKit").fetch(:description)
+      revoke = RecordingStudioAccessible::McpCopy.tool_registration(:revoke_access, "PressKit").fetch(:description)
+      assert_includes grant, "Pass actor_id from the host's people lookup, or pass email to invite. Do not pass both."
+      assert_includes update, "Pass actor_id of a person who has a direct grant here and the role field."
+      assert_includes revoke, "Pass actor_id of a person who has a direct grant here."
+    end
 
     named = RecordingStudioAccessible::McpCopy.tool_name(:grant_access, "NamedMcpProbe::Kit")
     assert_equal "grant_access_to_album", named

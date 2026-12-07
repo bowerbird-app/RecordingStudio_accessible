@@ -12,6 +12,40 @@ class McpCopyTest < Minitest::Test
     assert_predicate RecordingStudioAccessible::McpCopy.type_label("FeaturedIn::PressKit"), :present?
   end
 
+  def test_grant_update_revoke_descriptions_name_the_list_tool_when_it_is_passed
+    copy = RecordingStudioAccessible::McpCopy::Copy
+    list_tool = "list_access_to_press_kit"
+
+    grant = copy.description(:grant_access, "Press kit", list_tool: list_tool)
+    update = copy.description(:update_access, "Press kit", list_tool: list_tool)
+    revoke = copy.description(:revoke_access, "Press kit", list_tool: list_tool)
+
+    assert_includes grant, "Pass actor_id from list_access_to_press_kit or the host's people lookup"
+    assert_includes update, "Pass actor_id from list_access_to_press_kit and the role field."
+    assert_includes revoke, "Pass actor_id from list_access_to_press_kit."
+    refute_match(/\bAccess\b/, grant)
+    refute_match(/\bAccess\b/, update)
+    refute_match(/\bAccess\b/, revoke)
+  end
+
+  def test_grant_update_revoke_descriptions_omit_a_tool_name_when_list_tool_is_nil
+    copy = RecordingStudioAccessible::McpCopy::Copy
+
+    grant = copy.description(:grant_access, "Press kit", list_tool: nil)
+    update = copy.description(:update_access, "Press kit", list_tool: nil)
+    revoke = copy.description(:revoke_access, "Press kit", list_tool: nil)
+
+    assert_includes grant, "Pass actor_id from the host's people lookup, or pass email to invite. Do not pass both."
+    assert_includes update, "Pass actor_id of a person who has a direct grant here and the role field."
+    assert_includes revoke, "Pass actor_id of a person who has a direct grant here."
+    refute_includes grant, "list_access"
+    refute_includes update, "list_access"
+    refute_includes revoke, "list_access"
+    refute_match(/\bAccess\b/, grant)
+    refute_match(/\bAccess\b/, update)
+    refute_match(/\bAccess\b/, revoke)
+  end
+
   def test_gemspec_does_not_depend_on_recording_studio_mcp
     gemspec = File.read(File.expand_path("../recording_studio_accessible.gemspec", __dir__))
     entry = File.read(File.expand_path("../lib/recording_studio_accessible.rb", __dir__))
