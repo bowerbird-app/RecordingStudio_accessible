@@ -116,6 +116,29 @@
                   ) do |dropdown| %>
                 <% recording_studio_accessible_access_menu_item(@press_kit_recording, dropdown, scope: :all) %>
               <% end %>
+              <% editor_modal_id = "demo-access-editor" %>
+              <%= render FlatPack::Button::Dropdown::Component.new(
+                    text: "Editor",
+                    style: :default,
+                    size: :sm
+                  ) do |dropdown| %>
+                <% recording_studio_accessible_access_menu_item(
+                     @press_kit_recording,
+                     dropdown,
+                     scope: :all,
+                     data: { modal_id: editor_modal_id, turbo_frame: "#{editor_modal_id}-screen" }
+                   ) %>
+              <% end %>
+              <% content_for :modals do %>
+                <%= render FlatPack::Modal::Component.new(
+                      id: editor_modal_id,
+                      title: "\u200B",
+                      navigable: true,
+                      src: recording_studio_accessible.recording_accesses_path(@press_kit_recording),
+                      size: "2xl",
+                      scroll: :page
+                    ) %>
+              <% end %>
             <% end %>
           <% end %>
         <% end %>

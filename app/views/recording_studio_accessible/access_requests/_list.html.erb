@@ -54,5 +54,7 @@
     ) %>
   <% end %>
 
-  <%= render "recording_studio_accessible/access_requests/review_modal" %>
+  <% unless access_host_frame_target %>
+    <%= render "recording_studio_accessible/access_requests/review_modal" %>
+  <% end %>
 <% end %>

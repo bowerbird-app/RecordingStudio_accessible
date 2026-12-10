@@ -527,6 +527,31 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.67.0
+
+No Accessible migration. The full manage-access page, grant checks, and roles are unchanged. A menu item with no `data:` is still a plain link.
+
+`recording_studio_accessible_access_menu_item` accepts `data:`. Flatpack's dropdown item puts that hash on the link, so `modal_id` and `turbo_frame` become `data-modal-id` and `data-turbo-frame`. Press Kits opens its editor modal with:
+
+```erb
+<% recording_studio_accessible_access_menu_item(
+     recording,
+     dropdown,
+     scope: :all,
+     data: helpers.presskits_editor_open_data(size: "2xl")
+   ) %>
+```
+
+That returns `{ modal_id: "pk-editor-2xl", turbo_frame: "pk-editor-2xl-screen" }`. The host modal already contains the empty frame (`"#{modal_id}-screen"`). Accessible reads the `Turbo-Frame` request header, skips the page layout, and wraps the screen in that same id. It does not look for a Press Kits id and it does not render its own dialog.
+
+Use a wide editor size. The people list still sits in the first column of a two-column grid from the `md` breakpoint, so `2xl` (or `xl`) gives it room. `lg` (`pk-editor`, `max-w-2xl`) is tight.
+
+Add, edit, remove, and invite submit inside the frame. Redirects and validation errors come back in the same frame. Edit and "manage access" links inside a person menu name that frame, because Flatpack moves the open menu to `document.body`. The Access requests link opens that list in the frame, and review stays there. Filter and review links may add `host_frame` (the frame id) so a later page still targets the editor frame. It is not a redirect URL.
+
+A frame id this gem already uses (`access_request`, `access_requests_index`) keeps the access-request modal and list behavior. Permission checks are the same `AccessManagementPolicy` as the full page. An actor who cannot manage access gets 403 and no screen.
+
+See [Managing access through the mounted engine](#managing-access-through-the-mounted-engine).
+
 #### Upgrading to 0.66.1
 
 No Accessible migration. `effective_audience`, `authorized_action?`, and `set_audience_constraint!` are unchanged. Allow and deny stay the same.
@@ -1769,6 +1794,14 @@ group uses `collapse: :menu` (768px, the `md` breakpoint), so the row shows
 on a wide screen and the menu shows below that. A host layout must render
 `:page_nav_right`.
 
+The same screens can render inside a host turbo frame. Send `Turbo-Frame`
+with the editor screen id (Press Kits: `"#{modal_id}-screen"`). The response
+has no document layout and one `<turbo-frame>` with that id. The people
+lists, `+ Access`, role changes, remove, invite, and Access requests are
+inside it. Forms post back into the frame. A normal visit, with no
+`Turbo-Frame` header, is still the full page above. See the menu item
+`data:` option for how a host link opens that frame.
+
 `AccessInvitation` records pending intent for an email address. `RecordingStudio::Access` records authorization for a persisted actor. `authorized?` and `role_for` read access grants only.
 
 `invite_access` calls `grant_access` when the email already belongs to an actor. Otherwise it stores one unclosed `AccessInvitation` for that recording and email. Unclosed means not accepted and not revoked. An expired invitation stays in that slot, and a later invite refreshes the same row instead of inserting another one. After the invited person authenticates, `accept_access_invitation` calls `grant_access` and stamps the invitation accepted. `revoke_access_invitation` withdraws a pending invitation and leaves any access grant alone.
@@ -1988,6 +2021,19 @@ The same manage-access path can sit inside a Flatpack dropdown. The menu label i
 ```
 
 `label:` replaces the item text for that call. `scope:` is `:direct` unless you pass `:all` or `:effective`. The item is omitted unless the current actor may manage access for that recording.
+
+`data:` is optional and is forwarded to `dropdown.menu_item`. Flatpack merges it onto the link. Pass the host editor modal's open data and the item loads manage access into that modal's screen frame instead of navigating to the full page:
+
+```erb
+<% recording_studio_accessible_access_menu_item(
+     recording,
+     dropdown,
+     scope: :all,
+     data: { modal_id: "pk-editor-2xl", turbo_frame: "pk-editor-2xl-screen" }
+   ) %>
+```
+
+Press Kits already builds that hash with `helpers.presskits_editor_open_data(size: "2xl")`. The modal and the empty `<turbo-frame id="pk-editor-2xl-screen">` belong to the host. On a `Turbo-Frame` request, manage access, the add and edit forms, remove, invite, and the access requests list render inside that frame with no page layout. Omit `data:` and the item stays a normal link. A ButtonGroup's collapsed phone row does not copy item `data` attributes; a dropdown menu link does.
 
 The missing-actor handler may return an actor, or a `RecordingStudioAccessible::MissingActorResolution`. An actor or `MissingActorResolution.created(...)` grants immediately. `:unresolved` asks the controller to call `invite_access`. `:invited` means the host already handled the invitation, and the addon stores nothing. `:invalid` and `:redirect` keep their previous behavior. Edit the copied templates under `app/views/recording_studio_accessible/access_granted_mailer/` when the grant mail is close. Replace `config.access_management_access_granted_notifier` when delivery has to change.
 

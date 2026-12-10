@@ -3,12 +3,14 @@
 require_relative "access_request_flow_helper"
 require_relative "access_request_list_helper"
 require_relative "access_request_show_helper"
+require_relative "frame_request_helper"
 
 module RecordingStudioAccessible
   module AccessRequestsHelper
     include AccessRequestFlowHelper
     include AccessRequestListHelper
     include AccessRequestShowHelper
+    include FrameRequestHelper
 
     FRAME_ID = "access_request"
     MODAL = "modal"
@@ -28,6 +30,7 @@ module RecordingStudioAccessible
     def access_request_form_options
       return { data: { turbo_frame: "_top" } } if access_request_list_return?
       return { data: { turbo_frame: access_request_frame_id } } if modal_frame_request?
+      return {} if access_host_frame_request?
 
       { local: true, data: { turbo: false } }
     end

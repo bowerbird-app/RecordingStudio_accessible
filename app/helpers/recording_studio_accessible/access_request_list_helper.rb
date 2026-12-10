@@ -1,7 +1,11 @@
 # frozen_string_literal: true
 
+require_relative "access_request_frame_links"
+
 module RecordingStudioAccessible
   module AccessRequestListHelper
+    include AccessRequestFrameLinks
+
     REVIEW_MODAL_ID = "access-request-review"
 
     def access_requests_index(recordings:, url: nil)
@@ -21,7 +25,11 @@ module RecordingStudioAccessible
     end
 
     def access_request_name_link(request_recording)
-      render(FlatPack::Link::Component.new(href: access_request_review_path(request_recording))) do
+      target = access_host_frame_target
+      href = access_request_name_href(request_recording, target)
+      options = target ? { data: { turbo_frame: target } } : {}
+
+      render(FlatPack::Link::Component.new(href: href, **options)) do
         access_request_person_label(request_recording.recordable.actor)
       end
     end
@@ -80,21 +88,12 @@ module RecordingStudioAccessible
     end
 
     def access_request_review_button(request_recording, page, list_url)
-      render FlatPack::Button::Component.new(
-        text: accessible_t("requests.review"),
-        style: :default,
-        size: :sm,
-        href: access_request_review_href(request_recording, page, list_url),
-        data: { modal_id: REVIEW_MODAL_ID, turbo_frame: access_request_frame_id }
-      )
-    end
+      target = access_host_frame_target
+      href = access_request_review_href(request_recording, page, list_url, target)
+      data = { turbo_frame: target || access_request_frame_id }
+      data[:modal_id] = REVIEW_MODAL_ID if target.blank?
 
-    def access_request_review_href(request_recording, page, list_url)
-      access_request_routes.recording_access_request_path(
-        request_recording.parent_recording, request_recording,
-        presentation: AccessRequestsHelper::MODAL, return_to: "list",
-        list_status: page.status, list_scope: access_request_list_scope(list_url)
-      )
+      access_request_review_control(href, data)
     end
 
     def access_request_list_scope(list_url)

@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
+require_relative "frame_request_helper"
+
 module RecordingStudioAccessible
   module RecordingAccessesHelper
     include RecordingStudioAccessible::NavigationUrlSafety
     include RecordingStudioAccessible::CopyHelper
+    include RecordingStudioAccessible::FrameRequestHelper
 
     ROLE_OPTION_ICONS = {
       "view" => "eye",
@@ -38,6 +41,27 @@ module RecordingStudioAccessible
 
     def recording_access_path_with_navigation(recording, access_id)
       recording_access_path(recording, access_id, **recording_access_navigation_params)
+    end
+
+    # New and edit carry the people list as back_url. Anywhere else, return to this recording's list.
+    def access_frame_people_href(recording)
+      if params[:back_url].to_s.include?("/accesses")
+        recording_access_index_back_url
+      else
+        recording_accesses_path(recording, **recording_access_navigation_params)
+      end
+    end
+
+    def access_frame_people_back?
+      params[:back_url].to_s.include?("/accesses")
+    end
+
+    # Dropdown menus are moved to document.body, outside the editor frame.
+    # The link has to name the frame or the click leaves the modal.
+    def access_frame_navigation
+      return {} unless access_management_frame_request?
+
+      { data: { turbo_frame: access_frame_id } }
     end
 
     def access_role_options(recording = nil)
@@ -115,7 +139,8 @@ module RecordingStudioAccessible
           href: recording_accesses_path(
             source_recording,
             **recording_access_navigation_params(back_url: recording_access_index_back_reference(recording))
-          )
+          ),
+          **access_frame_navigation
         )
       end
     end
@@ -157,33 +182,12 @@ module RecordingStudioAccessible
 
     def access_actions_cell(recording, row)
       delete_form_id = "remove-access-form-#{row[:id]}"
-
-      dropdown = render FlatPack::Button::Dropdown::Component.new(
-        text: "",
-        style: :ghost,
-        icon: "ellipsis-vertical",
-        show_chevron: false,
-        trigger_attributes: {
-          title: accessible_t("manage.access_actions"),
-          aria: { label: accessible_t("manage.access_actions") }
-        }
-      ) do |dropdown|
-        dropdown.menu_item(
-          text: accessible_t("manage.edit"),
-          href: edit_recording_access_path_with_back_url(recording, row[:id])
-        )
-        dropdown.menu_item(
-          text: accessible_t("manage.remove_access"),
-          destructive: true,
-          form: delete_form_id,
-          type: :submit
-        )
-      end
+      dropdown = access_actions_dropdown(recording, row, delete_form_id)
 
       delete_form = form_with(
         url: recording_access_path_with_navigation(recording, row[:id]),
         method: :delete,
-        local: true,
+        **access_page_form_options,
         html: { id: delete_form_id, class: "hidden" }
       ) { "" }
 
@@ -284,8 +288,41 @@ module RecordingStudioAccessible
       end
     end
 
+    def access_actions_dropdown(recording, row, delete_form_id)
+      render FlatPack::Button::Dropdown::Component.new(
+        text: "",
+        style: :ghost,
+        icon: "ellipsis-vertical",
+        show_chevron: false,
+        trigger_attributes: {
+          title: accessible_t("manage.access_actions"),
+          aria: { label: accessible_t("manage.access_actions") }
+        }
+      ) do |dropdown|
+        dropdown.menu_item(
+          text: accessible_t("manage.edit"),
+          href: edit_recording_access_path_with_back_url(recording, row[:id]),
+          **access_frame_navigation
+        )
+        dropdown.menu_item(
+          text: accessible_t("manage.remove_access"),
+          destructive: true,
+          form: delete_form_id,
+          type: :submit
+        )
+      end
+    end
+
     def hidden_method_form(form_id, url, method: :post)
-      form_with(url: url, method: method, local: true, html: { id: form_id, class: "hidden" }) { "" }
+      form_with(url: url, method: method, **access_page_form_options, html: { id: form_id, class: "hidden" }) { "" }
+    end
+
+    # Full page forms navigate the document. Inside an editor frame they must
+    # stay on that frame, so Turbo is left on.
+    def access_page_form_options
+      return {} if access_management_frame_request?
+
+      { local: true }
     end
 
     def recording_access_index_back_reference(recording)

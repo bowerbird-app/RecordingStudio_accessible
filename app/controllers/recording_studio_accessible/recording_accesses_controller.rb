@@ -4,6 +4,15 @@ module RecordingStudioAccessible
   class RecordingAccessesController < ApplicationController
     include RecordingStudioAccessible::NavigationUrlSafety
 
+    recording_studio_layout do
+      if access_management_frame_request?
+        false
+      else
+        RecordingStudioAccessible.configuration.layout
+      end
+    end
+
+    before_action :serve_frame_as_html
     before_action :set_recording
     before_action :ensure_access_children_enabled!
     before_action :authorize_access_management!
