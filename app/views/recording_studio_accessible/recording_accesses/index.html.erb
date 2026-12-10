@@ -1,62 +1,62 @@
-<% content_for :title, access_management_t("manage.title") %>
-<% content_for :subtitle, @recording_label %>
-<% flat_pack_page_nav(
-     round: true,
-     style: :default,
-     anchor_href: recording_access_anchor_url
-   ) %>
-<% recording_studio_page_nav_right do %>
-  <%= render FlatPack::ButtonGroup::Component.new(variant: :outlined, collapse: :menu) do |group| %>
-    <% group.button(
-         FlatPack::Button::Component.new(
-           text: access_management_t("manage.add"),
-           href: new_recording_access_path_with_back_url(@recording),
-           style: :ghost,
-           size: :sm
-         )
-       ) %>
-    <% pending_requests = @pending_access_requests_count.to_i %>
-    <% if pending_requests.positive? %>
-      <% group.button(
-           FlatPack::Button::Component.new(
-             text: "#{access_management_t("requests.list_title")} #{pending_requests}",
-             href: recording_access_requests_path(@recording),
-             style: :ghost,
-             size: :sm
-           )
-         ) %>
-    <% end %>
+<% frame_request = access_management_frame_request? %>
+<% unless frame_request %>
+  <% content_for :title, access_management_t("manage.title") %>
+  <% content_for :subtitle, @recording_label %>
+  <% flat_pack_page_nav(
+       round: true,
+       style: :default,
+       anchor_href: recording_access_anchor_url
+     ) %>
+  <% recording_studio_page_nav_right do %>
+    <%= render "header_actions" %>
   <% end %>
 <% end %>
 
-<% show_actor_type_column = show_access_actor_type_column?(@direct_access_rows, @inherited_access_rows) %>
+<%= access_management_frame do %>
+  <% if frame_request %>
+    <div class="mb-6 grid gap-4">
+      <%= render "recording_studio_accessible/shared/frame_alerts" %>
+      <%= render "recording_studio_accessible/access_requests/heading",
+            title: access_management_t("manage.title"),
+            subtitle: @recording_label %>
+      <% if access_frame_people_back? %>
+        <%= access_frame_back_link(access_frame_people_href(@recording), access_management_t("manage.title")) %>
+      <% end %>
+      <div class="flex justify-end">
+        <%= render "header_actions" %>
+      </div>
+    </div>
+  <% end %>
 
-<% people_rows = people_with_access_rows(@direct_access_rows, @pending_invitation_rows) %>
+  <% show_actor_type_column = show_access_actor_type_column?(@direct_access_rows, @inherited_access_rows) %>
 
-<% if people_rows.any? %>
-  <%= render_access_people_list(@recording, people_rows, include_actor_type: show_actor_type_column) %>
-<% else %>
-  <%= render FlatPack::Card::Component.new(border: :strong) do |card| %>
-    <% card.body(class: "grid gap-3 justify-items-start") do %>
+  <% people_rows = people_with_access_rows(@direct_access_rows, @pending_invitation_rows) %>
+
+  <% if people_rows.any? %>
+    <%= render_access_people_list(@recording, people_rows, include_actor_type: show_actor_type_column) %>
+  <% else %>
+    <%= render FlatPack::Card::Component.new(border: :strong) do |card| %>
+      <% card.body(class: "grid gap-3 justify-items-start") do %>
+        <%= render FlatPack::SectionTitle::Component.new(
+          title: access_management_t("manage.empty_title"),
+          subtitle: access_management_t("manage.empty_subtitle"),
+          anchor_link: true,
+          anchor_id: "no-direct-grants"
+        ) %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if @inherited_access_rows.any? %>
+    <div class="mt-8 grid gap-4">
       <%= render FlatPack::SectionTitle::Component.new(
-        title: access_management_t("manage.empty_title"),
-        subtitle: access_management_t("manage.empty_subtitle"),
+        title: accessible_t("manage.inherited_title"),
+        subtitle: accessible_t("manage.inherited_subtitle"),
         anchor_link: true,
-        anchor_id: "no-direct-grants"
+        anchor_id: "other-people-with-access"
       ) %>
-    <% end %>
+
+      <%= render_access_people_list(@recording, @inherited_access_rows, include_actor_type: show_actor_type_column) %>
+    </div>
   <% end %>
-<% end %>
-
-<% if @inherited_access_rows.any? %>
-  <div class="mt-8 grid gap-4">
-    <%= render FlatPack::SectionTitle::Component.new(
-      title: accessible_t("manage.inherited_title"),
-      subtitle: accessible_t("manage.inherited_subtitle"),
-      anchor_link: true,
-      anchor_id: "other-people-with-access"
-    ) %>
-
-    <%= render_access_people_list(@recording, @inherited_access_rows, include_actor_type: show_actor_type_column) %>
-  </div>
 <% end %>

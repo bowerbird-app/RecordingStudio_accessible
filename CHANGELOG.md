@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.67.0] - 2026-12-10
+
+### Added
+- Manage access can render inside a host turbo frame. A request whose `Turbo-Frame` header is set skips the page layout and wraps the screen in that frame. Add, role change, remove, and invite stay in the frame. The access requests list and review opened from that screen stay there too.
+- `recording_studio_accessible_access_menu_item` takes an optional `data:` hash and passes it to the Flatpack menu item. Omit it and the item is still a plain link to the full page.
+
+### Upgrade notes
+- No Accessible migration. Grant checks, roles, and the full manage-access page are unchanged.
+- To open manage access in a host editor modal, pass `data:` from the menu call. Flatpack puts those keys on the menu link. Press Kits uses `data: helpers.presskits_editor_open_data(size: "2xl")`, which is `data-modal-id` and `data-turbo-frame` (`pk-editor-2xl` and `pk-editor-2xl-screen`). The host modal supplies the empty frame. Accessible does not render a dialog.
+- A wide editor size (`2xl`, or `xl`) fits the people lists. `lg` (`pk-editor`) is a tight fit.
+- While that screen is open, access-request filter and review links may include `host_frame` so the next page still targets the same frame. It is a frame id, not a redirect.
+
 ## [0.66.1] - 2026-12-07
 
 ### Changed

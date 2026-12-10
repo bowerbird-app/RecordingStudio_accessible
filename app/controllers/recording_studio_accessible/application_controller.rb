@@ -2,6 +2,8 @@
 
 module RecordingStudioAccessible
   class ApplicationController < (defined?(::ApplicationController) ? ::ApplicationController : ActionController::Base)
+    include RecordingStudioAccessible::FrameRequestHelper
+
     helper RecordingStudioAccessible::ApplicationHelper
 
     recording_studio_layout { RecordingStudioAccessible.configuration.layout }

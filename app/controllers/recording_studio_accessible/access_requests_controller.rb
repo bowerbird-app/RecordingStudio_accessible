@@ -12,12 +12,20 @@ module RecordingStudioAccessible
     before_action :set_recording
     before_action :require_request_parent!
     before_action :remember_access_request_copy
-    recording_studio_layout { modal_frame_request? ? false : RecordingStudioAccessible.configuration.layout }
+    recording_studio_layout do
+      if modal_frame_request? || access_host_frame_request?
+        false
+      else
+        RecordingStudioAccessible.configuration.layout
+      end
+    end
+
+    before_action :serve_frame_as_html
 
     def index
       return head :forbidden unless manager?
 
-      @list_url = recording_access_requests_path(@recording)
+      @list_url = recording_access_requests_path(@recording, **access_host_frame_query)
       @page = access_request_index_page
     end
 

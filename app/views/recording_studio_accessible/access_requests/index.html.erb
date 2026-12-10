@@ -1,8 +1,22 @@
-<% if @recording %>
+<% host_frame = access_host_frame_request? %>
+<% if @recording && !host_frame %>
   <% flat_pack_page_nav(
        round: true,
        style: :default,
        anchor_href: recording_accesses_path(@recording)
      ) %>
 <% end %>
-<%= render "recording_studio_accessible/access_requests/list", page: @page, list_url: @list_url %>
+<%= access_host_frame do %>
+  <% if host_frame %>
+    <div class="mb-6 grid gap-4">
+      <%= render "recording_studio_accessible/shared/frame_alerts" %>
+      <%= render "recording_studio_accessible/access_requests/heading",
+            title: access_management_t("requests.list_title", recording: @page.recording),
+            subtitle: access_request_list_subtitle(@page) %>
+      <% if @recording %>
+        <%= access_frame_back_link(recording_accesses_path(@recording), access_management_t("manage.title")) %>
+      <% end %>
+    </div>
+  <% end %>
+  <%= render "recording_studio_accessible/access_requests/list", page: @page, list_url: @list_url %>
+<% end %>

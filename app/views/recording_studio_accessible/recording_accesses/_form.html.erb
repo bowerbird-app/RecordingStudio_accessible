@@ -1,10 +1,24 @@
-<% content_for :title, title %>
-<% content_for :subtitle, @recording_label %>
-<% flat_pack_page_nav(
-     round: true,
-     style: :default,
-     anchor_href: recording_access_anchor_url
-   ) %>
+<% frame_request = access_management_frame_request? %>
+<% unless frame_request %>
+  <% content_for :title, title %>
+  <% content_for :subtitle, @recording_label %>
+  <% flat_pack_page_nav(
+       round: true,
+       style: :default,
+       anchor_href: recording_access_anchor_url
+     ) %>
+<% end %>
+
+<%= access_management_frame do %>
+<% if frame_request %>
+  <div class="mb-6 grid gap-4">
+    <%= render "recording_studio_accessible/shared/frame_alerts" %>
+    <%= render "recording_studio_accessible/access_requests/heading",
+          title: title,
+          subtitle: @recording_label %>
+    <%= access_frame_back_link(access_frame_people_href(@recording), access_management_t("manage.title")) %>
+  </div>
+<% end %>
 
 <div class="w-full max-w-xl">
 <% show_recording_card = local_assigns.fetch(:show_recording_card, true) %>
@@ -99,3 +113,4 @@
   <%= form_content %>
 <% end %>
 </div>
+<% end %>

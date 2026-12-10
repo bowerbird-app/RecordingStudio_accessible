@@ -320,7 +320,21 @@ class AvatarsHelperTest < Minitest::Test
     assert_equal "Access", item[:text]
     assert_equal "/recordings/42/accesses", item[:href]
     assert_equal "2", item[:badge]
+    refute item.key?(:data)
     refute_includes item[:text], "+"
+  end
+
+  def test_access_menu_item_forwards_data_for_a_host_editor_modal
+    recording = Recording.new(42, "42")
+    menu = Menu.new
+    data = { modal_id: "pk-editor", turbo_frame: "pk-editor-screen" }
+
+    with_access_recordings(recording, []) do
+      ViewContext.new.recording_studio_accessible_access_menu_item(recording, menu, data: data)
+    end
+
+    assert_equal data, menu.items.fetch(0)[:data]
+    assert_equal "/recordings/42/accesses", menu.items.fetch(0)[:href]
   end
 
   def test_access_menu_item_label_override_replaces_the_i18n_label
