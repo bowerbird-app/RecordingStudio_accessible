@@ -277,7 +277,7 @@ module RecordingStudioAccessible
 
     def direct_access_row(access_recording)
       actor = access_lookup.actor_for(access_recording)
-      return unless actor
+      return unless RecordingStudioAccessible.configuration.listed_access_management_actor?(actor)
 
       {
         id: access_recording.id,
@@ -301,7 +301,7 @@ module RecordingStudioAccessible
 
     def remember_inherited_row(rows_by_actor, seen, recording, access_recording)
       actor = access_lookup.actor_for(access_recording)
-      return unless actor
+      return unless RecordingStudioAccessible.configuration.listed_access_management_actor?(actor)
 
       actor_key = actor_key_for(actor)
       return if seen.include?(actor_key) || rows_by_actor.key?(actor_key)
