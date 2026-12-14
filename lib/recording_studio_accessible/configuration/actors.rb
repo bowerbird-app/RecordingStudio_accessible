@@ -26,7 +26,7 @@ module RecordingStudioAccessible
       def access_management_listed_actor_types
         return @access_management_listed_actor_types unless @access_management_listed_actor_types.nil?
 
-        access_actor_types
+        %w[User]
       end
 
       def access_management_listed_actor_types=(types)
@@ -57,7 +57,7 @@ module RecordingStudioAccessible
         @access_management_actor_avatar = method(:default_access_management_actor_avatar)
         @access_management_actor_email_resolver = method(:default_access_management_actor_email_resolver)
         @access_actor_types = nil
-        @access_management_listed_actor_types = nil
+        @access_management_listed_actor_types = %w[User]
       end
 
       def configured_actor_scope(controller)

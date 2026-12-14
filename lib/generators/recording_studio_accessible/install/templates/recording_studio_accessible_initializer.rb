@@ -6,8 +6,9 @@ RecordingStudioAccessible.configure do |config|
   config.access_actor_types = ["User"]
 
   # Optional: which actor types appear on the manage-access people lists.
-  # Defaults to access_actor_types. Grants for other types still authorize.
-  # config.access_management_listed_actor_types = ["User"]
+  # Defaults to ["User"], so non-User actors stay off that page. Grants for
+  # other types still authorize. Add types here to show them.
+  # config.access_management_listed_actor_types = ["User", "Workspace"]
 
   # Required. Manage access and actor-id grants list these people. Scope this
   # to actors the current person may grant. There is no default, and an unset

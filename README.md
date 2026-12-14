@@ -527,11 +527,11 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
-#### Upgrading to 0.67.1
+#### Upgrading to 0.68.0
 
 No Accessible migration. Grant checks, roles, last-admin protection, and `access_actor_types` stay the same.
 
-`config.access_management_listed_actor_types` filters the manage-access people lists. It defaults to `access_actor_types`. Set it to `["User"]` to show only people. Grants for other types still work.
+Manage access lists only User rows by default. Other actor types stay off that page even when they have grants. Set `config.access_management_listed_actor_types` to include more types if you want them listed. Grants for hidden types still authorize.
 
 #### Upgrading to 0.67.0
 
@@ -1680,14 +1680,15 @@ This setting only admits *new* grants. Existing access records remain readable,
 revocable, and effective for `role_for` and `authorized?` after the allowlist
 is changed or removed.
 
-Manage access lists every type in `access_actor_types` unless you set
-`access_management_listed_actor_types`. That list is display-only. It does not
-change who may receive grants or who `authorized?` accepts.
+Manage access lists only User rows by default. Set
+`access_management_listed_actor_types` to show more types. That list is
+display-only. It does not change who may receive grants or who `authorized?`
+accepts.
 
 ```ruby
 RecordingStudioAccessible.configure do |config|
   config.access_actor_types = ["User", "Workspace"]
-  config.access_management_listed_actor_types = ["User"]
+  config.access_management_listed_actor_types = ["User", "Workspace"]
 end
 ```
 

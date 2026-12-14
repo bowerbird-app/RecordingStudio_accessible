@@ -203,23 +203,22 @@ class ConfigurationTest < Minitest::Test
     assert_equal "alert", redirect.alert
   end
 
-  def test_listed_actor_types_default_to_access_actor_types
-    assert_nil @configuration.access_management_listed_actor_types
-
+  def test_listed_actor_types_default_to_user
     @configuration.access_actor_types = %w[User Workspace]
-
-    assert_equal %w[User Workspace], @configuration.access_management_listed_actor_types
-  end
-
-  def test_listed_actor_types_can_narrow_without_changing_grant_allowlist
-    @configuration.access_actor_types = %w[User Workspace]
-    @configuration.access_management_listed_actor_types = ["User"]
 
     assert_equal %w[User], @configuration.access_management_listed_actor_types
-    assert_equal %w[User Workspace], @configuration.access_actor_types
     assert @configuration.listed_access_management_actor?(actor_named("User", id: 1))
     refute @configuration.listed_access_management_actor?(actor_named("Workspace", id: 2))
     assert @configuration.allowed_access_actor_type?(actor_named("Workspace", id: 2))
+  end
+
+  def test_listed_actor_types_can_add_types_without_changing_grant_allowlist
+    @configuration.access_actor_types = %w[User Workspace]
+    @configuration.access_management_listed_actor_types = %w[User Workspace]
+
+    assert_equal %w[User Workspace], @configuration.access_management_listed_actor_types
+    assert_equal %w[User Workspace], @configuration.access_actor_types
+    assert @configuration.listed_access_management_actor?(actor_named("Workspace", id: 2))
   end
 
   def test_listed_actor_types_normalize_like_access_actor_types
@@ -235,10 +234,7 @@ class ConfigurationTest < Minitest::Test
     assert_equal %w[User Workspace], @configuration.access_management_listed_actor_types
   end
 
-  def test_blank_listed_actor_types_show_every_existing_actor
-    @configuration.access_actor_types = nil
-
-    assert @configuration.listed_access_management_actor?(actor_named("User", id: 1))
+  def test_listed_actor_types_hide_nil_actors
     refute @configuration.listed_access_management_actor?(nil)
   end
 

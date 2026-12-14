@@ -85,26 +85,11 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_people_list_in_first_column(people_list_for(@editor.email))
   end
 
-  test "manage access lists every configured actor type by default" do
-    machine = Workspace.create!(name: "Listed Machine Workspace")
-    grant_access(machine, :view, @root_recording)
-
-    sign_in @admin
-    get root_recording_accesses_path
-
-    assert_response :success
-    assert_includes @response.body, @editor.email
-    assert_includes @response.body, machine.name
-  end
-
-  test "manage access can hide non-user rows while those grants still authorize" do
-    previous_listed = RecordingStudioAccessible.configuration.access_management_listed_actor_types
+  test "manage access lists only user rows by default while other grants still authorize" do
     machine = Workspace.create!(name: "Hidden Machine Workspace")
     grant_access(machine, :view, @root_recording)
-    RecordingStudioAccessible.configuration.access_management_listed_actor_types = ["User"]
 
     sign_in @admin
-
     get root_recording_accesses_path
 
     assert_response :success
@@ -118,6 +103,20 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, @admin.email
     refute_includes @response.body, machine.name
     assert RecordingStudioAccessible.authorized?(actor: machine, recording: @folder_recording, role: :view)
+  end
+
+  test "manage access lists extra actor types when the host overrides the list" do
+    previous_listed = RecordingStudioAccessible.configuration.access_management_listed_actor_types
+    machine = Workspace.create!(name: "Shown Machine Workspace")
+    grant_access(machine, :view, @root_recording)
+    RecordingStudioAccessible.configuration.access_management_listed_actor_types = %w[User Workspace]
+
+    sign_in @admin
+    get root_recording_accesses_path
+
+    assert_response :success
+    assert_includes @response.body, @editor.email
+    assert_includes @response.body, machine.name
   ensure
     RecordingStudioAccessible.configuration.access_management_listed_actor_types = previous_listed
   end

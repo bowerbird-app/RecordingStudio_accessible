@@ -230,7 +230,7 @@ class GrantLookupParityTest < ActiveSupport::TestCase
                                                 .order(created_at: :asc, id: :asc)
                                                 .filter_map do |access_recording|
       actor = access_recording.recordable&.actor
-      next unless actor
+      next unless RecordingStudioAccessible.configuration.listed_access_management_actor?(actor)
 
       {
         id: access_recording.id,
@@ -249,7 +249,7 @@ class GrantLookupParityTest < ActiveSupport::TestCase
                                                   .order(created_at: :asc, id: :asc)
                                                   .each do |access_recording|
         actor = access_recording.recordable&.actor
-        next unless actor
+        next unless RecordingStudioAccessible.configuration.listed_access_management_actor?(actor)
         next if direct_keys.include?(actor.id) || rows.key?(actor.id)
 
         effective_role = RecordingStudioAccessible.role_for(actor: actor, recording: recording)
