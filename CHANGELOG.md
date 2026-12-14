@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.68.0] - 2026-12-14
+
+### Added
+- `config.access_management_listed_actor_types` chooses which actor types appear on the manage-access people lists (`/recordings/:recording_id/accesses`). It defaults to `["User"]`, so the page hides non-User actors. Direct and inherited rows both use it.
+
+### Upgrade notes
+- No Accessible migration. Grant checks, roles, last-admin protection, and `access_actor_types` are unchanged.
+- Manage access now lists only User rows by default. Grants for other actor types still authorize; they stay off that page. Set `config.access_management_listed_actor_types` to include more types if you want them on the list.
+
 ## [0.67.0] - 2026-12-10
 
 ### Added

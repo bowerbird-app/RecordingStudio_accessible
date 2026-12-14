@@ -5,6 +5,11 @@ RecordingStudioAccessible.configure do |config|
   # Add each supported host actor class, for example: ["User", "Workspace"].
   config.access_actor_types = ["User"]
 
+  # Optional: which actor types appear on the manage-access people lists.
+  # Defaults to ["User"], so non-User actors stay off that page. Grants for
+  # other types still authorize. Add types here to show them.
+  # config.access_management_listed_actor_types = ["User", "Workspace"]
+
   # Required. Manage access and actor-id grants list these people. Scope this
   # to actors the current person may grant. There is no default, and an unset
   # scope raises instead of listing every user.

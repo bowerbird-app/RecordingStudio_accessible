@@ -527,6 +527,12 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.68.0
+
+No Accessible migration. Grant checks, roles, last-admin protection, and `access_actor_types` stay the same.
+
+Manage access lists only User rows by default. Other actor types stay off that page even when they have grants. Set `config.access_management_listed_actor_types` to include more types if you want them listed. Grants for hidden types still authorize.
+
 #### Upgrading to 0.67.0
 
 No Accessible migration. The full manage-access page, grant checks, and roles are unchanged. A menu item with no `data:` is still a plain link.
@@ -1674,7 +1680,19 @@ This setting only admits *new* grants. Existing access records remain readable,
 revocable, and effective for `role_for` and `authorized?` after the allowlist
 is changed or removed.
 
-The mounted actor access-point page and API actor lookup use that same list.
+Manage access lists only User rows by default. Set
+`access_management_listed_actor_types` to show more types. That list is
+display-only. It does not change who may receive grants or who `authorized?`
+accepts.
+
+```ruby
+RecordingStudioAccessible.configure do |config|
+  config.access_actor_types = ["User", "Workspace"]
+  config.access_management_listed_actor_types = ["User", "Workspace"]
+end
+```
+
+The mounted actor access-point page and API actor lookup use `access_actor_types`.
 A blank list fails closed. Lookup constantizes a request type only when the
 name is in the list, so request params cannot probe arbitrary application
 constants.

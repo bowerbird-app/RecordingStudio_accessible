@@ -203,6 +203,41 @@ class ConfigurationTest < Minitest::Test
     assert_equal "alert", redirect.alert
   end
 
+  def test_listed_actor_types_default_to_user
+    @configuration.access_actor_types = %w[User Workspace]
+
+    assert_equal %w[User], @configuration.access_management_listed_actor_types
+    assert @configuration.listed_access_management_actor?(actor_named("User", id: 1))
+    refute @configuration.listed_access_management_actor?(actor_named("Workspace", id: 2))
+    assert @configuration.allowed_access_actor_type?(actor_named("Workspace", id: 2))
+  end
+
+  def test_listed_actor_types_can_add_types_without_changing_grant_allowlist
+    @configuration.access_actor_types = %w[User Workspace]
+    @configuration.access_management_listed_actor_types = %w[User Workspace]
+
+    assert_equal %w[User Workspace], @configuration.access_management_listed_actor_types
+    assert_equal %w[User Workspace], @configuration.access_actor_types
+    assert @configuration.listed_access_management_actor?(actor_named("Workspace", id: 2))
+  end
+
+  def test_listed_actor_types_normalize_like_access_actor_types
+    actor_class = Class.new do
+      def self.base_class
+        self
+      end
+    end
+    actor_class.define_singleton_method(:name) { "Workspace" }
+
+    @configuration.access_management_listed_actor_types = ["User", actor_class, "", nil]
+
+    assert_equal %w[User Workspace], @configuration.access_management_listed_actor_types
+  end
+
+  def test_listed_actor_types_hide_nil_actors
+    refute @configuration.listed_access_management_actor?(nil)
+  end
+
   def test_access_actor_types_normalizes_strings_and_classes
     actor_class = Class.new do
       def self.base_class

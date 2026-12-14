@@ -20,7 +20,17 @@ module RecordingStudioAccessible
       end
 
       def access_actor_types=(types)
-        @access_actor_types = Array(types).filter_map { |type| normalize_access_actor_type(type) }.presence
+        @access_actor_types = normalize_access_actor_types(types)
+      end
+
+      def access_management_listed_actor_types
+        return @access_management_listed_actor_types unless @access_management_listed_actor_types.nil?
+
+        %w[User]
+      end
+
+      def access_management_listed_actor_types=(types)
+        @access_management_listed_actor_types = normalize_access_actor_types(types)
       end
 
       def allowed_access_actor_type?(actor)
@@ -28,6 +38,15 @@ module RecordingStudioAccessible
         return false if access_actor_types.blank?
 
         access_actor_types.include?(RecordingStudioAccessible::ActorType.for(actor))
+      end
+
+      def listed_access_management_actor?(actor)
+        return false unless actor
+
+        types = access_management_listed_actor_types
+        return true if types.blank?
+
+        types.include?(RecordingStudioAccessible::ActorType.for(actor))
       end
 
       private
@@ -38,6 +57,7 @@ module RecordingStudioAccessible
         @access_management_actor_avatar = method(:default_access_management_actor_avatar)
         @access_management_actor_email_resolver = method(:default_access_management_actor_email_resolver)
         @access_actor_types = nil
+        @access_management_listed_actor_types = %w[User]
       end
 
       def configured_actor_scope(controller)
@@ -81,6 +101,10 @@ module RecordingStudioAccessible
         return false unless actor.respond_to?(:id) && actor.id.present?
 
         !actor.respond_to?(:persisted?) || actor.persisted?
+      end
+
+      def normalize_access_actor_types(types)
+        Array(types).filter_map { |type| normalize_access_actor_type(type) }.presence
       end
 
       def normalize_access_actor_type(type)
