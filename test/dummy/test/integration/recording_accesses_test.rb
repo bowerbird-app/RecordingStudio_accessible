@@ -40,13 +40,17 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, @editor.email
     assert_includes @response.body, "+ Access"
     assert_manage_access_actions([ "+ Access" ])
+    assert_manage_access_registered_once
     add_access = manage_access_row_action("+ Access")
     assert_nil add_access.at_css("svg")
+    assert_nil add_access.at_css(".fp-button__count")
     refute_includes @response.body, "Access requests"
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
     assert_includes @response.body, @admin.email
     assert_includes @response.body, "Integration Workspace"
-    refute_includes @response.body, "People with access"
+    assert_manage_access_section_heading("People with direct access")
+    refute_includes @response.body, "Access granted here"
+    refute_includes @response.body, "No one has direct access yet"
     refute_includes @response.body, "No direct access yet"
     refute_includes @response.body, "Direct access entries granted on this recording"
     refute_includes @response.body, "<table"
@@ -128,9 +132,13 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes @response.body, "Client onboarding"
-    assert_includes @response.body, "No direct access yet"
-    refute_includes @response.body, "People with access"
-    assert_includes @response.body, "Other people with access"
+    assert_manage_access_section_heading("People with direct access")
+    refute_includes @response.body, "Access granted here"
+    assert_manage_access_empty_line("No one has direct access yet")
+    refute_includes @response.body, "People below get access from"
+    refute_includes @response.body, "No direct access yet"
+    assert_manage_access_section_heading("Other people with access")
+    assert_includes @response.body, "Access granted elsewhere"
     refute_includes @response.body, ">Actions<"
     assert_includes @response.body, 'aria-label="Access point actions"'
     assert_includes @response.body, "Manage access"
@@ -148,7 +156,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     inherited_list = people_list_for(@admin.email)
     assert_people_list_in_first_column(inherited_list)
     assert_inherited_heading_outside_list_card(inherited_list)
-    assert_empty_direct_access_card
+    assert_manage_access_empty_line("No one has direct access yet")
 
     post recording_accesses_path, params: {
       access: {
@@ -158,6 +166,45 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :redirect
+  end
+
+  test "manage access empty state without inherited rows is one line" do
+    workspace = Workspace.create!(name: "Launch plan")
+    recording = create_root_recording(workspace)
+    previous = RecordingStudioAccessible.configuration.access_management_authorizer
+    RecordingStudioAccessible.configuration.access_management_authorizer = ->(**) { true }
+    sign_in @admin
+
+    get "/recording_studio_accessible/recordings/#{recording.id}/accesses"
+
+    assert_response :success
+    assert_includes @response.body, "Manage access"
+    assert_includes @response.body, "Launch plan"
+    assert_manage_access_section_heading("People with direct access")
+    refute_includes @response.body, "Access granted here"
+    assert_manage_access_empty_line("No one has direct access yet")
+    refute_includes @response.body, "People below get access from"
+    refute_includes @response.body, "Other people with access"
+    refute_includes @response.body, "No direct access yet"
+    assert_select "#other-people-with-access", count: 0
+  ensure
+    RecordingStudioAccessible.configuration.access_management_authorizer = previous
+  end
+
+  test "a frame request uses the same section hierarchy" do
+    sign_in @admin
+
+    get recording_accesses_path, headers: { "Turbo-Frame" => "demo-access-editor-screen" }
+
+    assert_response :success
+    assert_select "turbo-frame#demo-access-editor-screen [data-fp-screen][data-title='Manage access']"
+    assert_manage_access_section_heading("People with direct access")
+    assert_manage_access_section_heading("Other people with access")
+    assert_manage_access_empty_line("No one has direct access yet")
+    refute_includes @response.body, "Access granted here"
+    refute_includes @response.body, "People below get access from"
+    refute_includes @response.body, "No direct access yet"
+    refute_includes @response.body, "<html"
   end
 
   test "manage access wraps direct and inherited people lists in first-column cards" do
@@ -173,6 +220,9 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get recording_accesses_path
 
     assert_response :success
+    assert_manage_access_section_heading("People with direct access")
+    refute_includes @response.body, "Access granted here"
+    refute_includes @response.body, "No one has direct access yet"
     refute_includes @response.body, "No direct access yet"
 
     direct_list = people_list_for(direct_people.first.email)
@@ -258,15 +308,17 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get root_recording_accesses_path
 
     assert_response :success
-    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    assert_manage_access_actions([ "+ Access", "Access requests" ])
+    assert_manage_access_registered_once
     requests = manage_access_row_action("Access requests")
-    assert_nil requests.at_css('[class*="badge-primary"]')
+    assert_manage_access_pending_badge(requests, "1")
+    assert_nil manage_access_row_action("+ Access").at_css(".fp-button__count")
     assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
 
     get recording_accesses_path
 
     assert_response :success
-    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    assert_manage_access_actions([ "+ Access", "Access requests" ])
   end
 
   test "manage access shows add and requests in the row and the phone menu" do
@@ -280,9 +332,10 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get root_recording_accesses_path
 
     assert_response :success
-    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    assert_manage_access_actions([ "+ Access", "Access requests" ])
     add_access = manage_access_row_action("+ Access")
     requests = manage_access_menu_action("Access requests")
+    assert_manage_access_pending_badge(requests, "1")
     assert_includes add_access["class"].to_s, "fp-button"
     assert_includes requests["class"].to_s, "fp-menu-row"
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
@@ -367,12 +420,16 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
   end
 
   test "non-admin access managers are forbidden" do
+    [ @viewer, @editor ].each do |person|
+      sign_in person
+
+      get root_recording_accesses_path
+
+      assert_response :forbidden
+      refute_includes @response.body, "+ Access"
+    end
+
     sign_in @viewer
-
-    get root_recording_accesses_path
-
-    assert_response :forbidden
-
     post root_recording_accesses_path, params: {
       access: {
         email: @new_user.email,
@@ -699,6 +756,20 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
       flunk("expected the top nav right slot")
   end
 
+  def manage_access_action_label(link)
+    copy = Nokogiri::HTML.fragment(link.to_html).child
+    copy.css(".fp-button__count, .sr-only").remove
+    copy.text.squish
+  end
+
+  def assert_manage_access_pending_badge(link, count)
+    chip = link.at_css(".fp-button__count")
+    assert chip, "expected a pending count on Access requests"
+    assert_equal count, chip.text.squish
+    assert_equal "true", chip["aria-hidden"]
+    assert_includes link.at_css(".sr-only").text, "#{count} pending"
+  end
+
   def manage_access_row_action(label)
     row = top_nav_right.at_css(".fp-button-group-menu__row") ||
       flunk("expected the button group row")
@@ -713,6 +784,12 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
       flunk("expected #{label} in the button group menu")
   end
 
+  def assert_manage_access_registered_once
+    groups = Nokogiri::HTML(@response.body).css(".fp-button-group-menu")
+    assert_equal 1, groups.size, "expected the layout to draw the registered actions once"
+    assert groups.first.ancestors.any? { |node| node["class"].to_s.split.include?("fp-top-nav__right") }
+  end
+
   def assert_manage_access_actions(labels)
     menu = top_nav_right.at_css(".fp-button-group-menu") ||
       flunk("expected the collapsing button group")
@@ -721,8 +798,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_nil menu.at_css(".fp-button-group__overflow")
 
     row_links = menu.at_css(".fp-button-group-menu__row").css("a")
-    row_labels = row_links.map { |link| link.text.squish }
-    panel_labels = menu.at_css(".fp-button-group-menu__panel").css("a.fp-menu-row").map { |link| link.text.squish }
+    row_labels = row_links.map { |link| manage_access_action_label(link) }
+    panel_labels = menu.at_css(".fp-button-group-menu__panel").css("a.fp-menu-row").map { |link| manage_access_action_label(link) }
 
     assert_equal labels, row_labels
     assert_equal labels, panel_labels
@@ -750,12 +827,20 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     refute_includes classes, "border-2"
     assert_equal "none", card["data-fp-card-padding"]
 
-    grid = card.parent
-    grid_classes = grid["class"].to_s.split
+    column = manage_access_section_column(card)
+    assert_equal [ column ], column.parent.element_children.to_a
+    assert column.at_css("[role='separator']"), "expected the divider in the same column as the list"
+    assert column.at_css("h2"), "expected the heading in the same column as the list"
+  end
+
+  def manage_access_section_column(node)
+    column = node.ancestors.find { |ancestor| ancestor["class"].to_s.split.include?("fp-grid__item") }
+    assert column, "expected the section in a grid column"
+    grid_classes = column.parent["class"].to_s.split
     assert_includes grid_classes, "grid"
     assert_includes grid_classes, "grid-cols-1"
     assert_includes grid_classes, "md:grid-cols-2"
-    assert_equal [ card ], grid.element_children.to_a
+    column
   end
 
   def assert_inherited_heading_outside_list_card(list)
@@ -765,13 +850,26 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     refute_includes heading.ancestors, card
   end
 
-  def assert_empty_direct_access_card
-    anchor = Nokogiri::HTML(@response.body).at_css("#no-direct-grants")
-    assert anchor, "expected the empty direct-access state"
-    card = anchor.ancestors.find { |node| node["class"].to_s.split.include?("fp-card") }
-    assert card, "expected the empty state inside its card"
-    assert_includes card["class"].to_s.split, "border-2"
-    assert_nil card.at_css("ul.flat-pack-list")
-    assert_nil card.ancestors.find { |node| node["class"].to_s.split.include?("md:grid-cols-2") }
+  def assert_manage_access_section_heading(title)
+    heading = Nokogiri::HTML(@response.body).css("h2").find { |node| node.text.squish == title }
+    assert heading, "expected an h2 for #{title}"
+    assert_includes heading["class"].to_s.split, "fp-heading--xl"
+    page_title = Nokogiri::HTML(@response.body).at_css("h1")
+    refute_includes page_title["class"].to_s.split, "fp-heading--xl" if page_title
+    column = manage_access_section_column(heading)
+    rule = column.at_css("[role='separator']")
+    assert rule, "expected a divider in the same column as #{title}"
+    assert_equal title, rule.xpath("following::h2").first.text.squish
+  end
+
+  def assert_manage_access_empty_line(text)
+    line = Nokogiri::HTML(@response.body).css("p").find { |node| node.text.squish == text }
+    assert line, "expected the empty line #{text}"
+    assert_includes line["class"].to_s, "fp-type-body"
+    assert_includes line["class"].to_s, "text-[var(--surface-muted-content-color)]"
+    refute line.ancestors.any? { |node| node["class"].to_s.split.include?("fp-card") }
+    assert_nil line.at_css("a, button")
+    column = manage_access_section_column(line)
+    assert column.at_css("[role='separator']"), "expected the divider in the same column as the empty line"
   end
 end

@@ -8,6 +8,10 @@ module RecordingStudioAccessible
       form.edit_title
       manage.add
       manage.add_access
+      manage.direct_title
+      manage.direct_subtitle
+      manage.empty_here
+      manage.empty_from_parent
       manage.empty_title
       manage.empty_subtitle
       requests.list_title

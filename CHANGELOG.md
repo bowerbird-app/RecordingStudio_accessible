@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.0] - 2026-12-15
+
+### Changed
+- Manage access registers `+ Access` and `Access requests` with `register_page_nav`. The Recording Studio default layout draws that group. The page no longer puts its own button group in `:page_nav_right`.
+- A turbo-frame request still skips the layout and still calls `register_page_nav` once. When the frame id is a Flatpack navigable screen (`#{modal_id}-screen`), the response is `flat_pack_modal_screen` with `page_nav: true`. That draws the same registration into `data-fp-screen-header-actions`. Both actions register as `:secondary`. Flatpack `0.3.14` draws that group with the ghost role map, outlined, small, and `collapse: :menu`, the same as the core layout. Close stays last. The body does not draw a second group. `Access requests` is registered only when that recording has a pending request. The count is `badge:` and the spoken phrase is `requests.pending_count` (`%{count} pending`). The registered links still set `data-turbo-frame` to the host frame id.
+- Manage access keeps the page title at the layout size. A Flatpack divider sits above each people heading, in the same grid column as that heading and list. The direct section is "People with direct access" and has no subtitle. The inherited section is "Other people with access" with "Access granted elsewhere". When nobody is added directly, the line is "No one has direct access yet". The frame uses the same divider, headings, and line.
+
+### Upgrade notes
+- No Accessible migration. Grants, roles, routes, and public helper signatures are unchanged.
+- Hosts on the Recording Studio default layout (7.7 and 7.8) see the same buttons in the top nav. A host layout that only rendered `:page_nav_right`, and does not call `page_nav_button_group`, hides these actions until it draws the registered group the way the core layout does.
+- A copied `recording_accesses/index` that still renders `header_actions` or `recording_studio_page_nav_right` should call `register_page_nav` instead. The `header_actions` partial is gone.
+- Hosts need Flatpack `>= 0.3.14`. `0.3.12` adds `badge:` on `register_page_nav`. `0.3.13` adds `page_nav:` on `flat_pack_modal_screen`. `0.3.14` defaults that group to ghost, small, outlined, and `collapse: :menu`. This repo tests Recording Studio `v7.8.0` and Flatpack `v0.3.14`. Bump the host pin. Do not rerun `flat_pack:install`. Do not rebuild Tailwind for this patch. Copy `flat_pack/application.css` if the host copies that file by hand (`.fp-button__count`, `.fp-button__count--end`, and the dialog header menu trigger).
+- A host editor modal still supplies the empty frame. Press Kits uses `FlatPack::Modal::Component` with `navigable: true` and frame `pk-editor-2xl-screen`. Accessible answers with one screen for that frame id. It does not render a second dialog. The registered `+ Access` link still names that frame. A frame id that is not `#{modal_id}-screen` stays a plain turbo frame and does not draw the group.
+- The manage-access empty card is gone. `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the locale and the copy pack so an existing override does not error. The screen does not show them. The empty line is `manage.empty_here` ("No one has direct access yet"). The direct heading is `manage.direct_title`. A copied index that still renders the empty card should use the divider, that heading, and that line in the first column of the section grid.
+
 ## [0.68.1] - 2026-12-15
 
 ### Changed

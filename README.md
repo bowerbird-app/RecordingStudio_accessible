@@ -527,6 +527,18 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.69.0
+
+No Accessible migration. Grants, roles, routes, and public helper signatures stay the same.
+
+Manage access registers `+ Access` and `Access requests` with `register_page_nav`. The Recording Studio default layout draws that group in the top nav. The page no longer fills `:page_nav_right` with its own button group. A host layout that replaces the default has to call `page_nav_button_group` (outlined, ghost, small, `collapse: :menu`) or those actions stay hidden.
+
+A turbo-frame request still skips the layout and still registers the actions once. When the frame id is `#{modal_id}-screen`, the response is one `flat_pack_modal_screen` with `page_nav: true`, so the same registration shows in the dialog header and close stays last. Press Kits' editor frame id stays `pk-editor-2xl-screen`. Hosts need Flatpack `>= 0.3.14`. `Access requests` shows only when that recording has a pending request, and the count is a badge (`%{count} pending`) rather than text in the label.
+
+A copied manage-access index that still renders `header_actions` should register the actions instead. That partial is gone.
+
+The page title stays the layout title. A Flatpack divider sits above each section heading, in the same grid column as that heading and list. The direct section is "People with direct access" and has no subtitle. The inherited section is "Other people with access" with "Access granted elsewhere". When nobody has direct access, the muted line is "No one has direct access yet". `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the copy pack and are not shown. The frame uses the same divider, headings, and line.
+
 #### Upgrading to 0.68.1
 
 No Accessible migration. Grant checks, roles, and manage-access screens stay the same.
@@ -1802,29 +1814,44 @@ Manage access lists each person as a Flatpack list item: a photo or user
 icon in the leading slot, name as the title, role on the subtitle, and
 the access actions dropdown as the trailing control. The subtitle does
 not repeat the email. Pending, expired, actor type, and inherited source
-stay on that line. Pending invitations always use the icon. Each list
-sits in the first column of a Flatpack grid (`cols: 2`, one column below
-`md` and two from `md` up) inside a card with the default border and no
-padding. The second column stays empty so the list stays about half the
-page on a wide screen. The empty-state card is separate and keeps its
-strong border. Screenshots: `docs/screenshots/manage-access-index-390.png`
+stay on that line. Pending invitations always use the icon. Each section sits in the first column of a Flatpack grid (`cols: 2`, one
+column below `md` and two from `md` up). The divider, the heading, and the
+list share that column, so the divider matches the list width at every
+breakpoint. The list is a card with the default border and no padding. The
+second column stays empty so the section stays about half the page on a
+wide screen. The page title stays the layout title. Each people section
+uses a smaller heading. A Flatpack divider sits above
+"People with direct access" and, when someone inherits access, above
+"Other people with access". The direct section has no subtitle. The
+inherited section keeps "Access granted elsewhere". When nobody is added
+directly, the line is "No one has direct access yet". There is no empty
+card and no extra button. The frame uses the same divider, headings, and
+line. Screenshots: `docs/screenshots/manage-access-index-390.png`
 (phone), `docs/screenshots/manage-access-index-390-actions.png` (actions
 menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 
-`+ Access` and `Access requests` use the ghost button style inside the
-top-right outlined ButtonGroup. `Access requests` joins the group when that
-recording has a pending request, and the count is part of the label. The
-group uses `collapse: :menu` (768px, the `md` breakpoint), so the row shows
-on a wide screen and the menu shows below that. A host layout must render
-`:page_nav_right`.
+`+ Access` and `Access requests` are registered with `register_page_nav`.
+The Recording Studio default layout draws them as ghost buttons in one
+outlined ButtonGroup on the top right. `Access requests` is registered
+when that recording has a pending request. The count is a badge on that
+button, and the spoken phrase is `%{count} pending`. The layout uses
+`collapse: :menu` (768px, the `md` breakpoint), so the row shows on a
+wide screen and the menu shows below that. A host layout that replaces
+the default has to call `page_nav_button_group` or the actions stay hidden.
 
 The same screens can render inside a host turbo frame. Send `Turbo-Frame`
 with the editor screen id (Press Kits: `"#{modal_id}-screen"`). The response
-has no document layout and one `<turbo-frame>` with that id. The people
-lists, `+ Access`, role changes, remove, invite, and Access requests are
-inside it. Forms post back into the frame. A normal visit, with no
-`Turbo-Frame` header, is still the full page above. See the menu item
-`data:` option for how a host link opens that frame.
+has no document layout and one `<turbo-frame>` with that id, wrapped as
+`flat_pack_modal_screen` with `page_nav: true`. The people lists, role
+changes, remove, and invite are inside it. `+ Access` and `Access requests`
+are registered once and drawn in the screen's header-actions slot. The
+host dialog moves that slot next to close. Those links still set
+`data-turbo-frame` to the host frame id. Forms post back into the frame.
+A normal visit, with no `Turbo-Frame` header, is still the full page
+above, and the core layout still draws `+ Access`. A frame id that is
+not a Flatpack screen id stays a plain turbo frame. See the menu item
+`data:` option for how a host link opens that frame. Hosts need Flatpack
+`>= 0.3.14`.
 
 `AccessInvitation` records pending intent for an email address. `RecordingStudio::Access` records authorization for a persisted actor. `authorized?` and `role_for` read access grants only.
 
@@ -2722,6 +2749,10 @@ en:
         title: "Teams"
         add: "+ Teammate"
         add_access: "+ Teammate"
+        direct_title: "People on this team"
+        direct_subtitle: "Added to this team"
+        empty_here: "No teammates yet."
+        empty_from_parent: "No teammates here yet. People below get access from %{parent}."
         empty_title: "No teammates yet"
         empty_subtitle: "Invite someone onto this team."
         access_menu: "Teams"
@@ -2743,10 +2774,15 @@ titles from query params. If the callable raises or returns junk, the page
 keeps the defaults.
 
 The pack covers `manage.title`, `form.new_title`, `form.edit_title`,
-`manage.add`, `manage.add_access`, `manage.empty_title`,
-`manage.empty_subtitle`, `requests.list_title`, the default
+`manage.add`, `manage.add_access`, `manage.direct_title`,
+`manage.direct_subtitle`, `manage.empty_here`, `manage.empty_from_parent`,
+`manage.empty_title`, `manage.empty_subtitle`, `requests.list_title`, the default
 `manage.access_menu` label on `recording_studio_accessible_access_menu_item`,
-and the generated `recording_access_management_link` default. Flashes, errors,
+and the generated `recording_access_management_link` default. The screen
+shows `manage.direct_title` and `manage.empty_here`. It does not show
+`manage.direct_subtitle`, `manage.empty_from_parent`, `manage.empty_title`,
+or `manage.empty_subtitle`. Those keys stay so an older override does not
+error. Flashes, errors,
 mail, invitation accept, role names, and `recordables.access.label` stay on
 the shared locale. Grants, roles, and authorization are unchanged.
 
@@ -2780,7 +2816,7 @@ Add [Recording Studio Internationalization](https://github.com/bowerbird-app/Rec
 
 ## Dummy app demo
 
-The dummy app lives in `test/dummy/` and demonstrates Recording Studio Accessible on top of RecordingStudio. It pins the companion gems this addon is tested with: RecordingStudio `v7.8.0`, FlatPack `v0.2.0`, Trashable `v1.2.3`, Attachable `v0.33.2`, Users `v0.38.0`, Metrics `v0.9.2`, Cache `v0.7.1`, Admin `v2.19.1`, Root Switchable `v0.16.1`, Notifications `v0.19.5`, and (dummy only) Recording Studio Internationalization `v0.3.1`. Trashable is a dummy dependency. The dummy loads `recording_studio_trashable/query`, which registers the kept filter, and does not load the Trashable engine. Dummy development/test also pins Recording Studio API `v1.19.0`, Logs `v0.8.2`, Icons `v0.4.2`, and Moveable `v6.0.3` so access member actions run through the real dispatcher. Each pinned companion allows Recording Studio `7.8.0`, so dummy Bundler does not need a Gem::Specification widen shim. The dummy importmap does not pin `flat_pack/heroicons`. Dummy layouts use FlatPack's rounded theme (`data-theme="rounded"`). The dummy Tailwind entry does not redeclare those color or radius tokens. Dummy offers English and French. The language selector sits in the top nav, to the left of the workspace switcher. French keys live in `test/dummy/config/locales/fr.yml`. The engine does not ship French.
+The dummy app lives in `test/dummy/` and demonstrates Recording Studio Accessible on top of RecordingStudio. It pins the companion gems this addon is tested with: RecordingStudio `v7.8.0`, FlatPack `v0.3.14`, Trashable `v1.2.3`, Attachable `v0.33.2`, Users `v0.38.0`, Metrics `v0.9.2`, Cache `v0.7.1`, Admin `v2.19.1`, Root Switchable `v0.16.1`, Notifications `v0.19.5`, and (dummy only) Recording Studio Internationalization `v0.3.1`. Trashable is a dummy dependency. The dummy loads `recording_studio_trashable/query`, which registers the kept filter, and does not load the Trashable engine. Dummy development/test also pins Recording Studio API `v1.19.0`, Logs `v0.8.2`, Icons `v0.4.2`, and Moveable `v6.0.3` so access member actions run through the real dispatcher. Each pinned companion allows Recording Studio `7.8.0`, so dummy Bundler does not need a Gem::Specification widen shim. The dummy importmap does not pin `flat_pack/heroicons`. Dummy layouts use FlatPack's rounded theme (`data-theme="rounded"`). The dummy Tailwind entry does not redeclare those color or radius tokens. Dummy offers English and French. The language selector sits in the top nav, to the left of the workspace switcher. French keys live in `test/dummy/config/locales/fr.yml`. The engine does not ship French.
 
 Dummy credentials (`test/dummy/config/credentials.yml.enc`) are encrypted with the shared RecordingStudio_* development master key. Set `RAILS_MASTER_KEY` or put that key in `test/dummy/config/master.key` (gitignored). Keep the encrypted file; do not generate a per-repo dummy key.
 

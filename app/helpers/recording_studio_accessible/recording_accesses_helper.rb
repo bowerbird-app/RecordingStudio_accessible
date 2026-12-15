@@ -64,6 +64,31 @@ module RecordingStudioAccessible
       { data: { turbo_frame: access_frame_id } }
     end
 
+    # One registration for `+ Access` and, when this recording has pending
+    # requests, `Access requests` with the count on the badge. The default
+    # layout draws the group. A navigable screen draws the same registration.
+    def register_manage_access_page_nav(recording)
+      frame_data = access_frame_navigation[:data]
+      register_page_nav(
+        access_management_t("manage.add"),
+        new_recording_access_path_with_back_url(recording),
+        role: :secondary,
+        data: frame_data
+      )
+
+      pending_requests = @pending_access_requests_count.to_i
+      return unless pending_requests.positive?
+
+      register_page_nav(
+        access_management_t("requests.list_title"),
+        recording_access_requests_path(recording, **access_host_frame_query),
+        role: :secondary,
+        data: frame_data,
+        badge: pending_requests,
+        badge_label: access_management_t("requests.pending_count", count: pending_requests)
+      )
+    end
+
     def access_role_options(recording = nil)
       RecordingStudioAccessible.roles_for(recording).map do |name|
         role = name.to_s
@@ -85,15 +110,13 @@ module RecordingStudioAccessible
     end
 
     def render_access_people_list(recording, rows, include_actor_type: false)
-      render FlatPack::Grid::Component.new(cols: 2) do
-        render FlatPack::Card::Component.new(border: :default, padding: :none) do
-          render FlatPack::List::Component.new(layout: :items, divider: true, class: "min-w-0") do
-            safe_join(
-              Array(rows).map do |row|
-                render_access_person_item(recording, row, include_actor_type: include_actor_type)
-              end
-            )
-          end
+      render FlatPack::Card::Component.new(border: :default, padding: :none) do
+        render FlatPack::List::Component.new(layout: :items, divider: true, class: "min-w-0") do
+          safe_join(
+            Array(rows).map do |row|
+              render_access_person_item(recording, row, include_actor_type: include_actor_type)
+            end
+          )
         end
       end
     end

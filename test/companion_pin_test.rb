@@ -5,7 +5,7 @@ require "test_helper"
 class CompanionPinTest < Minitest::Test
   ROOT_PINS = {
     "recording_studio" => "7.8.0",
-    "flat_pack" => "0.2.0",
+    "flat_pack" => "0.3.14",
     "recording_studio_trashable" => "1.2.3",
     "recording_studio_attachable" => "0.33.2",
     "recording_studio_user" => "0.38.0",
