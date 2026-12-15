@@ -533,7 +533,7 @@ No Accessible migration. Grants, roles, routes, and public helper signatures sta
 
 Manage access registers `+ Access` and `Access requests` with `register_page_nav`. The Recording Studio default layout draws that group in the top nav. The page no longer fills `:page_nav_right` with its own button group. A host layout that replaces the default has to call `page_nav_button_group` (outlined, ghost, small, `collapse: :menu`) or those actions stay hidden.
 
-A turbo-frame request still skips the layout and still registers the actions once. When the frame id is `#{modal_id}-screen`, the response is one `flat_pack_modal_screen` with `page_nav: true`, so the same registration shows in the dialog header and close stays last. Press Kits' editor frame id stays `pk-editor-2xl-screen`. Hosts need Flatpack `>= 0.3.13`. `Access requests` shows only when that recording has a pending request, and the count is a badge (`%{count} pending`) rather than text in the label.
+A turbo-frame request still skips the layout and still registers the actions once. When the frame id is `#{modal_id}-screen`, the response is one `flat_pack_modal_screen` with `page_nav: true`, so the same registration shows in the dialog header and close stays last. Press Kits' editor frame id stays `pk-editor-2xl-screen`. Hosts need Flatpack `>= 0.3.14`. `Access requests` shows only when that recording has a pending request, and the count is a badge (`%{count} pending`) rather than text in the label.
 
 A copied manage-access index that still renders `header_actions` should register the actions instead. That partial is gone.
 
@@ -1845,7 +1845,7 @@ A normal visit, with no `Turbo-Frame` header, is still the full page
 above, and the core layout still draws `+ Access`. A frame id that is
 not a Flatpack screen id stays a plain turbo frame. See the menu item
 `data:` option for how a host link opens that frame. Hosts need Flatpack
-`>= 0.3.13`.
+`>= 0.3.14`.
 
 `AccessInvitation` records pending intent for an email address. `RecordingStudio::Access` records authorization for a persisted actor. `authorized?` and `role_for` read access grants only.
 
@@ -2810,7 +2810,7 @@ Add [Recording Studio Internationalization](https://github.com/bowerbird-app/Rec
 
 ## Dummy app demo
 
-The dummy app lives in `test/dummy/` and demonstrates Recording Studio Accessible on top of RecordingStudio. It pins the companion gems this addon is tested with: RecordingStudio `v7.8.0`, FlatPack `v0.3.13`, Trashable `v1.2.3`, Attachable `v0.33.2`, Users `v0.38.0`, Metrics `v0.9.2`, Cache `v0.7.1`, Admin `v2.19.1`, Root Switchable `v0.16.1`, Notifications `v0.19.5`, and (dummy only) Recording Studio Internationalization `v0.3.1`. Trashable is a dummy dependency. The dummy loads `recording_studio_trashable/query`, which registers the kept filter, and does not load the Trashable engine. Dummy development/test also pins Recording Studio API `v1.19.0`, Logs `v0.8.2`, Icons `v0.4.2`, and Moveable `v6.0.3` so access member actions run through the real dispatcher. Each pinned companion allows Recording Studio `7.8.0`, so dummy Bundler does not need a Gem::Specification widen shim. The dummy importmap does not pin `flat_pack/heroicons`. Dummy layouts use FlatPack's rounded theme (`data-theme="rounded"`). The dummy Tailwind entry does not redeclare those color or radius tokens. Dummy offers English and French. The language selector sits in the top nav, to the left of the workspace switcher. French keys live in `test/dummy/config/locales/fr.yml`. The engine does not ship French.
+The dummy app lives in `test/dummy/` and demonstrates Recording Studio Accessible on top of RecordingStudio. It pins the companion gems this addon is tested with: RecordingStudio `v7.8.0`, FlatPack `v0.3.14`, Trashable `v1.2.3`, Attachable `v0.33.2`, Users `v0.38.0`, Metrics `v0.9.2`, Cache `v0.7.1`, Admin `v2.19.1`, Root Switchable `v0.16.1`, Notifications `v0.19.5`, and (dummy only) Recording Studio Internationalization `v0.3.1`. Trashable is a dummy dependency. The dummy loads `recording_studio_trashable/query`, which registers the kept filter, and does not load the Trashable engine. Dummy development/test also pins Recording Studio API `v1.19.0`, Logs `v0.8.2`, Icons `v0.4.2`, and Moveable `v6.0.3` so access member actions run through the real dispatcher. Each pinned companion allows Recording Studio `7.8.0`, so dummy Bundler does not need a Gem::Specification widen shim. The dummy importmap does not pin `flat_pack/heroicons`. Dummy layouts use FlatPack's rounded theme (`data-theme="rounded"`). The dummy Tailwind entry does not redeclare those color or radius tokens. Dummy offers English and French. The language selector sits in the top nav, to the left of the workspace switcher. French keys live in `test/dummy/config/locales/fr.yml`. The engine does not ship French.
 
 Dummy credentials (`test/dummy/config/credentials.yml.enc`) are encrypted with the shared RecordingStudio_* development master key. Set `RAILS_MASTER_KEY` or put that key in `test/dummy/config/master.key` (gitignored). Keep the encrypted file; do not generate a per-repo dummy key.
 

@@ -46,8 +46,11 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame##{FRAME_ID}", text: /#{Regexp.escape(@editor.email)}/
     assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] .fp-button-group-menu", count: 1
     assert_select "turbo-frame##{FRAME_ID} .fp-button-group-menu", count: 1
-    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[data-fp-style=secondary]", text: "+ Access"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] .fp-button-group-menu__row.fp-button-group--outlined[data-fp-style=default]"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] [data-variant=joined]", count: 0
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[data-fp-style=ghost].fp-control-size-sm", text: "+ Access"
     assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[data-fp-style=primary]", count: 0
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[data-fp-style=secondary]", count: 0
     refute_includes css_select("turbo-frame##{FRAME_ID} [data-fp-screen]").first.children.reject { |node|
       node["data-fp-screen-header-actions"]
     }.map(&:text).join, "+ Access"

@@ -220,10 +220,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/flatpack.git
-  revision: 85776c99be82afe94f8423cbc91ad740a5101939
-  tag: v0.3.13
+  revision: 3b45d5af6524ead851ee73b45ce877544ff1c8c9
+  tag: v0.3.14
   specs:
-    flat_pack (0.3.13)
+    flat_pack (0.3.14)
       pagy (~> 9.0)
       rails (>= 7.1, < 9)
       tailwind_merge (>= 1.5.2, < 2)
@@ -728,7 +728,7 @@ DEPENDENCIES
   bundler-audit
   debug
   devise
-  flat_pack (~> 0.3.13)!
+  flat_pack (~> 0.3.14)!
   image_processing (~> 1.2)
   importmap-rails
   jbuilder
@@ -822,7 +822,7 @@ CHECKSUMS
   ffi (1.17.2-x86_64-darwin) sha256=981f2d4e32ea03712beb26e55e972797c2c5a7b0257955d8667ba58f2da6440e
   ffi (1.17.2-x86_64-linux-gnu) sha256=05d2026fc9dbb7cfd21a5934559f16293815b7ce0314846fee2ac8efbdb823ea
   ffi (1.17.2-x86_64-linux-musl) sha256=97c0eb3981414309285a64dc4d466bd149e981c279a56371ef811395d68cb95c
-  flat_pack (0.3.13)
+  flat_pack (0.3.14)
   fugit (1.13.0) sha256=a4f093fce740da52f216740a5041e2a594ea763cdb89e8b2754ca4399634ab18
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   hashie (5.2.0) sha256=357a22635195c2e3911fbbc3de9a7d528843d1f42ab0aae02171048f16332d72

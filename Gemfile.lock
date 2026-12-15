@@ -138,10 +138,10 @@ GIT
 
 GIT
   remote: https://github.com/bowerbird-app/flatpack.git
-  revision: 85776c99be82afe94f8423cbc91ad740a5101939
-  tag: v0.3.13
+  revision: 3b45d5af6524ead851ee73b45ce877544ff1c8c9
+  tag: v0.3.14
   specs:
-    flat_pack (0.3.13)
+    flat_pack (0.3.14)
       pagy (~> 9.0)
       rails (>= 7.1, < 9)
       tailwind_merge (>= 1.5.2, < 2)
@@ -556,7 +556,7 @@ DEPENDENCIES
   bootsnap
   debug
   devise
-  flat_pack (~> 0.3.13)!
+  flat_pack (~> 0.3.14)!
   importmap-rails
   minitest (>= 5.26, < 6)
   minitest-mock
@@ -617,7 +617,7 @@ CHECKSUMS
   faraday (2.15.1) sha256=8708154deda739c5e86cc42b74960e23e8491fce0eba9e11639a6a34b1ac288f
   faraday-follow_redirects (0.5.0) sha256=5cde93c894b30943a5d2b93c2fe9284216a6b756f7af406a1e55f211d97d10ad
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
-  flat_pack (0.3.13)
+  flat_pack (0.3.14)
   globalid (1.5.0) sha256=2b38ddb12f0765feba4a38b71032d8917ee341aaec0931f5d362eb5b192de4a3
   hashie (5.2.0) sha256=357a22635195c2e3911fbbc3de9a7d528843d1f42ab0aae02171048f16332d72
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
