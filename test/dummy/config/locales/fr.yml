@@ -200,6 +200,7 @@ fr:
         sent_body: "Nous vous écrirons si elle est approuvée."
         already: "Vous avez déjà cet accès."
         list_title: "Demandes d’accès"
+        pending_count: "%{count} en attente"
         list_subtitle: "Les personnes qui demandent cet enregistrement"
         list_subtitle_many: "Pour les enregistrements que vous gérez"
         list_empty_title: "Aucune demande"

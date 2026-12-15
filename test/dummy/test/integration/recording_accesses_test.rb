@@ -43,6 +43,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_manage_access_registered_once
     add_access = manage_access_row_action("+ Access")
     assert_nil add_access.at_css("svg")
+    assert_nil add_access.at_css(".fp-button__count")
     refute_includes @response.body, "Access requests"
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
     assert_includes @response.body, @admin.email
@@ -196,7 +197,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get recording_accesses_path, headers: { "Turbo-Frame" => "demo-access-editor-screen" }
 
     assert_response :success
-    assert_select "turbo-frame#demo-access-editor-screen h1", text: "Manage access"
+    assert_select "turbo-frame#demo-access-editor-screen [data-fp-screen][data-title='Manage access']"
     assert_manage_access_section_heading("People with direct access")
     assert_manage_access_section_heading("Other people with access")
     assert_manage_access_empty_line("No one has direct access yet")
@@ -307,16 +308,17 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get root_recording_accesses_path
 
     assert_response :success
-    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    assert_manage_access_actions([ "+ Access", "Access requests" ])
     assert_manage_access_registered_once
     requests = manage_access_row_action("Access requests")
-    assert_nil requests.at_css('[class*="badge-primary"]')
+    assert_manage_access_pending_badge(requests, "1")
+    assert_nil manage_access_row_action("+ Access").at_css(".fp-button__count")
     assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
 
     get recording_accesses_path
 
     assert_response :success
-    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    assert_manage_access_actions([ "+ Access", "Access requests" ])
   end
 
   test "manage access shows add and requests in the row and the phone menu" do
@@ -330,9 +332,10 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get root_recording_accesses_path
 
     assert_response :success
-    assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    assert_manage_access_actions([ "+ Access", "Access requests" ])
     add_access = manage_access_row_action("+ Access")
     requests = manage_access_menu_action("Access requests")
+    assert_manage_access_pending_badge(requests, "1")
     assert_includes add_access["class"].to_s, "fp-button"
     assert_includes requests["class"].to_s, "fp-menu-row"
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
@@ -753,6 +756,20 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
       flunk("expected the top nav right slot")
   end
 
+  def manage_access_action_label(link)
+    copy = Nokogiri::HTML.fragment(link.to_html).child
+    copy.css(".fp-button__count, .sr-only").remove
+    copy.text.squish
+  end
+
+  def assert_manage_access_pending_badge(link, count)
+    chip = link.at_css(".fp-button__count")
+    assert chip, "expected a pending count on Access requests"
+    assert_equal count, chip.text.squish
+    assert_equal "true", chip["aria-hidden"]
+    assert_includes link.at_css(".sr-only").text, "#{count} pending"
+  end
+
   def manage_access_row_action(label)
     row = top_nav_right.at_css(".fp-button-group-menu__row") ||
       flunk("expected the button group row")
@@ -781,8 +798,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_nil menu.at_css(".fp-button-group__overflow")
 
     row_links = menu.at_css(".fp-button-group-menu__row").css("a")
-    row_labels = row_links.map { |link| link.text.squish }
-    panel_labels = menu.at_css(".fp-button-group-menu__panel").css("a.fp-menu-row").map { |link| link.text.squish }
+    row_labels = row_links.map { |link| manage_access_action_label(link) }
+    panel_labels = menu.at_css(".fp-button-group-menu__panel").css("a.fp-menu-row").map { |link| manage_access_action_label(link) }
 
     assert_equal labels, row_labels
     assert_equal labels, panel_labels
@@ -838,7 +855,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert heading, "expected an h2 for #{title}"
     assert_includes heading["class"].to_s.split, "fp-heading--xl"
     page_title = Nokogiri::HTML(@response.body).at_css("h1")
-    refute_includes page_title["class"].to_s.split, "fp-heading--xl"
+    refute_includes page_title["class"].to_s.split, "fp-heading--xl" if page_title
     column = manage_access_section_column(heading)
     rule = column.at_css("[role='separator']")
     assert rule, "expected a divider in the same column as #{title}"

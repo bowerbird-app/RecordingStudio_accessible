@@ -51,9 +51,9 @@ gem "jbuilder"
 gem "tailwindcss-rails"
 
 # FlatPack UI component library [https://github.com/bowerbird-app/flatpack]
-gem "flat_pack", "~> 0.2",
+gem "flat_pack", "~> 0.3.13",
     github: "bowerbird-app/flatpack",
-    tag: "v0.2.0"
+    tag: "v0.3.13"
 gem "minitest", ">= 5.26", "< 6"
 gem "view_component", "4.19.0"
 

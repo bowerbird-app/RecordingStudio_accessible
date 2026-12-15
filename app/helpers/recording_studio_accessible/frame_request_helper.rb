@@ -39,6 +39,21 @@ module RecordingStudioAccessible
       request.headers["Turbo-Frame"].to_s.presence
     end
 
+    # Flatpack names a navigable screen frame "#{modal_id}-screen".
+    # The host modal already owns that frame. This returns the modal id
+    # when the request is that frame, so the response can be one screen.
+    def access_modal_id
+      id = access_frame_id.to_s
+      suffix = "-screen"
+      return unless id.end_with?(suffix)
+
+      modal_id = id.delete_suffix(suffix)
+      return if modal_id.blank?
+      return unless FlatPack::Modal::Component.screen_frame_id(modal_id) == id
+
+      modal_id
+    end
+
     def access_management_frame(&)
       body = capture(&)
       return body unless access_management_frame_request?

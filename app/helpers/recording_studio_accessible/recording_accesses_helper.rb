@@ -65,8 +65,8 @@ module RecordingStudioAccessible
     end
 
     # One registration for `+ Access` and, when this recording has pending
-    # requests, `Access requests` plus the count. The default layout draws
-    # the group. A frame keeps the registration and does not draw it.
+    # requests, `Access requests` with the count on the badge. The default
+    # layout draws the group. A navigable screen draws the same registration.
     def register_manage_access_page_nav(recording)
       frame_data = access_frame_navigation[:data]
       register_page_nav(
@@ -79,12 +79,13 @@ module RecordingStudioAccessible
       pending_requests = @pending_access_requests_count.to_i
       return unless pending_requests.positive?
 
-      requests_label = "#{access_management_t('requests.list_title')} #{pending_requests}"
       register_page_nav(
-        requests_label,
+        access_management_t("requests.list_title"),
         recording_access_requests_path(recording, **access_host_frame_query),
         role: :secondary,
-        data: frame_data
+        data: frame_data,
+        badge: pending_requests,
+        badge_label: access_management_t("requests.pending_count", count: pending_requests)
       )
     end
 

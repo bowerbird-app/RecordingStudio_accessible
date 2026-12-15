@@ -10,13 +10,13 @@
 <% end %>
 <% register_manage_access_page_nav(@recording) %>
 
-<%= access_management_frame do %>
+<% body = capture do %>
   <% if frame_request %>
     <div class="mb-6 grid gap-4">
       <%= render "recording_studio_accessible/shared/frame_alerts" %>
-      <%= render "recording_studio_accessible/access_requests/heading",
-            title: access_management_t("manage.title"),
-            subtitle: @recording_label %>
+      <% if @recording_label.present? %>
+        <%= render FlatPack::Text::Component.new(text: @recording_label, style: :muted) %>
+      <% end %>
       <% if access_frame_people_back? %>
         <%= access_frame_back_link(access_frame_people_href(@recording), access_management_t("manage.title")) %>
       <% end %>
@@ -71,5 +71,19 @@
         <% end %>
       <% end %>
     <% end %>
+  <% end %>
+<% end %>
+
+<% if frame_request && (modal_id = access_modal_id) %>
+  <%= flat_pack_modal_screen(
+        modal_id: modal_id,
+        title: access_management_t("manage.title"),
+        page_nav: true
+      ) do %>
+    <%= body %>
+  <% end %>
+<% else %>
+  <%= access_management_frame do %>
+    <%= body %>
   <% end %>
 <% end %>

@@ -160,6 +160,7 @@ en:
         sent_body: "We'll email you if it's approved."
         already: "You already have this access."
         list_title: "Access requests"
+        pending_count: "%{count} pending"
         list_subtitle: "People asking for this recording"
         list_subtitle_many: "Across the recordings you manage"
         list_empty_title: "No requests yet"

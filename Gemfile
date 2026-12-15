@@ -16,9 +16,9 @@ gem "recording_studio_trashable", "~> 1.2",
     tag: "v1.2.3",
     require: false
 # Git-only companion deps. Pin by release tag so Bundler can resolve them.
-gem "flat_pack", "~> 0.2",
+gem "flat_pack", "~> 0.3.13",
     github: "bowerbird-app/flatpack",
-    tag: "v0.2.0",
+    tag: "v0.3.13",
     require: false
 
 gem "minitest", ">= 5.26", "< 6"

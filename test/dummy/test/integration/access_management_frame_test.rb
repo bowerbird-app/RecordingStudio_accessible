@@ -42,11 +42,16 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "text/html", response.media_type
-    assert_select "turbo-frame##{FRAME_ID} h1", text: "Manage access"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen][data-title='Manage access']"
     assert_select "turbo-frame##{FRAME_ID}", text: /#{Regexp.escape(@editor.email)}/
-    assert_select "turbo-frame##{FRAME_ID} .fp-button-group-menu", count: 0
-    refute_includes css_select("turbo-frame##{FRAME_ID}").first.text, "+ Access"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] .fp-button-group-menu", count: 1
+    assert_select "turbo-frame##{FRAME_ID} .fp-button-group-menu", count: 1
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a", text: "+ Access"
+    refute_includes css_select("turbo-frame##{FRAME_ID} [data-fp-screen]").first.children.reject { |node|
+      node["data-fp-screen-header-actions"]
+    }.map(&:text).join, "+ Access"
     registered = request.env[FlatPack::PageNavRegistryHelper::REQUEST_KEY].items
+    assert_equal 1, registered.size
     add = registered.find { |item| item.label == "+ Access" }
     assert add, "expected + Access to stay registered"
     assert_equal :primary, add.role
@@ -69,7 +74,7 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "text/html", response.media_type
-    assert_select "turbo-frame##{FRAME_ID} h1", text: "Manage access"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen][data-title='Manage access']"
   end
 
   test "add, role change, remove, and invite stay inside the frame" do
@@ -169,9 +174,18 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
 
     get root_recording_accesses_path, headers: frame_headers
 
-    refute_includes css_select("turbo-frame##{FRAME_ID}").first.text, "Access requests"
-    requests = request.env[FlatPack::PageNavRegistryHelper::REQUEST_KEY].items.find { |item| item.label == "Access requests 1" }
+    slot = css_select("turbo-frame##{FRAME_ID} [data-fp-screen-header-actions]").first
+    requests_link = slot.css("a").find { |link| link.text.include?("Access requests") }
+    assert requests_link, "expected Access requests in the header actions"
+    chip = requests_link.at_css(".fp-button__count")
+    assert_equal "1", chip.text.squish
+    assert_equal "true", chip["aria-hidden"]
+    assert_includes requests_link.at_css(".sr-only").text, "1 pending"
+    assert_nil slot.css("a").find { |link| link.text.include?("+ Access") }.at_css(".fp-button__count")
+    requests = request.env[FlatPack::PageNavRegistryHelper::REQUEST_KEY].items.find { |item| item.label == "Access requests" }
     assert requests, "expected Access requests to stay registered"
+    assert_equal "1", requests.badge
+    assert_equal "1 pending", requests.badge_label
     assert_equal :secondary, requests.role
     assert_equal FRAME_ID, requests.data[:turbo_frame]
     assert_includes requests.href, recording_studio_accessible.recording_access_requests_path(@root_recording)
