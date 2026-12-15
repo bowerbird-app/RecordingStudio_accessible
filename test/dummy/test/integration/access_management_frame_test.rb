@@ -46,7 +46,8 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame##{FRAME_ID}", text: /#{Regexp.escape(@editor.email)}/
     assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] .fp-button-group-menu", count: 1
     assert_select "turbo-frame##{FRAME_ID} .fp-button-group-menu", count: 1
-    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a", text: "+ Access"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[data-fp-style=secondary]", text: "+ Access"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[data-fp-style=primary]", count: 0
     refute_includes css_select("turbo-frame##{FRAME_ID} [data-fp-screen]").first.children.reject { |node|
       node["data-fp-screen-header-actions"]
     }.map(&:text).join, "+ Access"
@@ -54,7 +55,7 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_equal 1, registered.size
     add = registered.find { |item| item.label == "+ Access" }
     assert add, "expected + Access to stay registered"
-    assert_equal :primary, add.role
+    assert_equal :secondary, add.role
     assert_equal FRAME_ID, add.data[:turbo_frame]
     edit = css_select("turbo-frame##{FRAME_ID} a").find { |node| node.text.squish == "Edit" }
     assert_equal FRAME_ID, edit["data-turbo-frame"]

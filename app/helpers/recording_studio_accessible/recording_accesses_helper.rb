@@ -72,7 +72,7 @@ module RecordingStudioAccessible
       register_page_nav(
         access_management_t("manage.add"),
         new_recording_access_path_with_back_url(recording),
-        role: :primary,
+        role: :secondary,
         data: frame_data
       )
 
