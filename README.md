@@ -537,7 +537,7 @@ A turbo-frame request still skips the layout. The frame draws the same registrat
 
 A copied manage-access index that still renders `header_actions` should register the actions instead. That partial is gone.
 
-The page title stays the layout title. A Flatpack divider sits above each section heading. The direct section is "People with direct access" and has no subtitle. The inherited section is "Other people with access" with "Access granted elsewhere". When nobody has direct access, the muted line is "No one has direct access yet". `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the copy pack and are not shown. The frame uses the same divider, headings, and line.
+The page title stays the layout title. A Flatpack divider sits above each section heading, in the same grid column as that heading and list. The direct section is "People with direct access" and has no subtitle. The inherited section is "Other people with access" with "Access granted elsewhere". When nobody has direct access, the muted line is "No one has direct access yet". `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the copy pack and are not shown. The frame uses the same divider, headings, and line.
 
 #### Upgrading to 0.68.0
 
@@ -1808,12 +1808,13 @@ Manage access lists each person as a Flatpack list item: a photo or user
 icon in the leading slot, name as the title, role on the subtitle, and
 the access actions dropdown as the trailing control. The subtitle does
 not repeat the email. Pending, expired, actor type, and inherited source
-stay on that line. Pending invitations always use the icon. Each list
-sits in the first column of a Flatpack grid (`cols: 2`, one column below
-`md` and two from `md` up) inside a card with the default border and no
-padding. The second column stays empty so the list stays about half the
-page on a wide screen. The page title stays the layout title. Each people
-section uses a smaller heading. A Flatpack divider sits above
+stay on that line. Pending invitations always use the icon. Each section sits in the first column of a Flatpack grid (`cols: 2`, one
+column below `md` and two from `md` up). The divider, the heading, and the
+list share that column, so the divider matches the list width at every
+breakpoint. The list is a card with the default border and no padding. The
+second column stays empty so the section stays about half the page on a
+wide screen. The page title stays the layout title. Each people section
+uses a smaller heading. A Flatpack divider sits above
 "People with direct access" and, when someone inherits access, above
 "Other people with access". The direct section has no subtitle. The
 inherited section keeps "Access granted elsewhere". When nobody is added

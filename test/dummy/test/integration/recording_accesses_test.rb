@@ -810,12 +810,20 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     refute_includes classes, "border-2"
     assert_equal "none", card["data-fp-card-padding"]
 
-    grid = card.parent
-    grid_classes = grid["class"].to_s.split
+    column = manage_access_section_column(card)
+    assert_equal [ column ], column.parent.element_children.to_a
+    assert column.at_css("[role='separator']"), "expected the divider in the same column as the list"
+    assert column.at_css("h2"), "expected the heading in the same column as the list"
+  end
+
+  def manage_access_section_column(node)
+    column = node.ancestors.find { |ancestor| ancestor["class"].to_s.split.include?("fp-grid__item") }
+    assert column, "expected the section in a grid column"
+    grid_classes = column.parent["class"].to_s.split
     assert_includes grid_classes, "grid"
     assert_includes grid_classes, "grid-cols-1"
     assert_includes grid_classes, "md:grid-cols-2"
-    assert_equal [ card ], grid.element_children.to_a
+    column
   end
 
   def assert_inherited_heading_outside_list_card(list)
@@ -831,8 +839,9 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes heading["class"].to_s.split, "fp-heading--xl"
     page_title = Nokogiri::HTML(@response.body).at_css("h1")
     refute_includes page_title["class"].to_s.split, "fp-heading--xl"
-    rule = heading.xpath("preceding::*[@role='separator']").last
-    assert rule, "expected a divider above #{title}"
+    column = manage_access_section_column(heading)
+    rule = column.at_css("[role='separator']")
+    assert rule, "expected a divider in the same column as #{title}"
     assert_equal title, rule.xpath("following::h2").first.text.squish
   end
 
@@ -843,5 +852,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes line["class"].to_s, "text-[var(--surface-muted-content-color)]"
     refute line.ancestors.any? { |node| node["class"].to_s.split.include?("fp-card") }
     assert_nil line.at_css("a, button")
+    column = manage_access_section_column(line)
+    assert column.at_css("[role='separator']"), "expected the divider in the same column as the empty line"
   end
 end

@@ -300,8 +300,10 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
 
   def assert_people_list_in_first_column(list)
     card = list.ancestors.find { |node| node["class"].to_s.split.include?("fp-card") }
-    grid = card.parent
-    assert_includes grid["class"].to_s.split, "md:grid-cols-2"
+    column = card.ancestors.find { |ancestor| ancestor["class"].to_s.split.include?("fp-grid__item") }
+    assert column, "expected the people list in a grid column"
+    assert_includes column.parent["class"].to_s.split, "md:grid-cols-2"
+    assert_equal [ column ], column.parent.element_children.to_a
   end
 
   def switch_to_root(root_recording)
