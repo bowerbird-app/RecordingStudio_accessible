@@ -539,6 +539,12 @@ A copied manage-access index that still renders `header_actions` should register
 
 The page title stays the layout title. A Flatpack divider sits above each section heading, in the same grid column as that heading and list. The direct section is "People with direct access" and has no subtitle. The inherited section is "Other people with access" with "Access granted elsewhere". When nobody has direct access, the muted line is "No one has direct access yet". `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the copy pack and are not shown. The frame uses the same divider, headings, and line.
 
+#### Upgrading to 0.68.1
+
+No Accessible migration. Grant checks, roles, and manage-access screens stay the same.
+
+`recording_studio_accessible_access_menu_item` now passes Flatpack `icon: "users"` (the people group). Omit `icon:` to keep that default. Pass `icon:` with another existing Flatpack menu icon when a host menu should look different. Badge, label, and `data:` are unchanged.
+
 #### Upgrading to 0.68.0
 
 No Accessible migration. Grant checks, roles, last-admin protection, and `access_actor_types` stay the same.
@@ -870,7 +876,7 @@ No migration.
 No migration. `recording_studio_accessible_avatars` is unchanged.
 
 1. Install Accessible `0.21.0`.
-2. To put access inside a Flatpack dropdown, call `recording_studio_accessible_access_menu_item` from the dropdown block. The label comes from `recording_studio.accessible.manage.access_menu` (`Access`). Pass `label:` to override that one item. `scope:` matches the avatar helper (`:direct` by default, or `:all` for inherited people too).
+2. To put access inside a Flatpack dropdown, call `recording_studio_accessible_access_menu_item` from the dropdown block. The label comes from `recording_studio.accessible.manage.access_menu` (`Access`). Pass `label:` to override that one item. `scope:` matches the avatar helper (`:direct` by default, or `:all` for inherited people too). `icon:` is `"users"` unless you pass another existing Flatpack menu icon.
 3. Host locale files that mirror the gem keys need `manage.access_menu`. Missing keys still fall back to English.
 4. The menu row shows a count badge. Flatpack's menu item has no avatar slot, so the faces stay on `recording_studio_accessible_avatars`.
 
@@ -2065,7 +2071,7 @@ The same manage-access path can sit inside a Flatpack dropdown. The menu label i
 <% end %>
 ```
 
-`label:` replaces the item text for that call. `scope:` is `:direct` unless you pass `:all` or `:effective`. The item is omitted unless the current actor may manage access for that recording.
+`label:` replaces the item text for that call. `scope:` is `:direct` unless you pass `:all` or `:effective`. `icon:` is `"users"` unless you pass another existing Flatpack menu icon. The item is omitted unless the current actor may manage access for that recording.
 
 `data:` is optional and is forwarded to `dropdown.menu_item`. Flatpack merges it onto the link. Pass the host editor modal's open data and the item loads manage access into that modal's screen frame instead of navigating to the full page:
 

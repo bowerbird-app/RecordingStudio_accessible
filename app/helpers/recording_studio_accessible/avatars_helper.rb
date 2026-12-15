@@ -25,7 +25,8 @@ module RecordingStudioAccessible
       )
     end
 
-    def recording_studio_accessible_access_menu_item(recording, dropdown, label: Copy::UNSET, scope: :direct, data: nil)
+    def recording_studio_accessible_access_menu_item(recording, dropdown, label: Copy::UNSET, scope: :direct, data: nil,
+                                                     icon: "users")
       return unless recording_studio_accessible_access_menu_available?(dropdown)
       return unless recording
       return unless recording_studio_accessible_manage_access?(recording)
@@ -36,6 +37,7 @@ module RecordingStudioAccessible
       item = {
         text: recording_studio_accessible_access_menu_label(label, recording),
         href: path,
+        icon: icon,
         badge: recording_studio_accessible_access_holders(recording, scope: scope).size.to_s
       }
       item[:data] = data if data.present?

@@ -19,6 +19,15 @@ All notable changes to this project will be documented in this file.
 - A host editor modal still supplies the empty frame. Press Kits uses `FlatPack::Modal::Component` with `navigable: true` and frame `pk-editor-2xl-screen`. Accessible answers with one screen for that frame id. It does not render a second dialog. The registered `+ Access` link still names that frame. A frame id that is not `#{modal_id}-screen` stays a plain turbo frame and does not draw the group.
 - The manage-access empty card is gone. `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the locale and the copy pack so an existing override does not error. The screen does not show them. The empty line is `manage.empty_here` ("No one has direct access yet"). The direct heading is `manage.direct_title`. A copied index that still renders the empty card should use the divider, that heading, and that line in the first column of the section grid.
 
+## [0.68.1] - 2026-12-15
+
+### Changed
+- `recording_studio_accessible_access_menu_item` passes Flatpack `icon: "users"` by default (the heroicon group of people). Pass `icon:` to use another existing Flatpack menu icon. Badge, label, and `data:` are unchanged.
+
+### Upgrade notes
+- No Accessible migration. Grant checks, roles, and manage-access screens are unchanged.
+- Access dropdown rows now show the `users` icon next to the label. Pass `icon:` only when a host menu should use a different existing Flatpack icon.
+
 ## [0.68.0] - 2026-12-14
 
 ### Added
