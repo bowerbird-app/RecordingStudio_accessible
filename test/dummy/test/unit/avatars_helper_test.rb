@@ -319,9 +319,23 @@ class AvatarsHelperTest < Minitest::Test
     assert_equal 1, menu.items.size
     assert_equal "Access", item[:text]
     assert_equal "/recordings/42/accesses", item[:href]
+    assert_equal "users", item[:icon]
     assert_equal "2", item[:badge]
     refute item.key?(:data)
     refute_includes item[:text], "+"
+  end
+
+  def test_access_menu_item_icon_override_replaces_the_users_icon
+    recording = Recording.new(42, "42")
+    menu = Menu.new
+
+    with_access_recordings(recording, []) do
+      ViewContext.new.recording_studio_accessible_access_menu_item(recording, menu, icon: "lock")
+    end
+
+    assert_equal "lock", menu.items.fetch(0)[:icon]
+    assert_equal "Access", menu.items.fetch(0)[:text]
+    assert_equal "0", menu.items.fetch(0)[:badge]
   end
 
   def test_access_menu_item_forwards_data_for_a_host_editor_modal

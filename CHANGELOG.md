@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.68.1] - 2026-12-15
+
+### Changed
+- `recording_studio_accessible_access_menu_item` passes Flatpack `icon: "users"` by default (the heroicon group of people). Pass `icon:` to use another existing Flatpack menu icon. Badge, label, and `data:` are unchanged.
+
+### Upgrade notes
+- No Accessible migration. Grant checks, roles, and manage-access screens are unchanged.
+- Access dropdown rows now show the `users` icon next to the label. Pass `icon:` only when a host menu should use a different existing Flatpack icon.
+
 ## [0.68.0] - 2026-12-14
 
 ### Added
