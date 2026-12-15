@@ -31,23 +31,19 @@
   <% people_rows = people_with_access_rows(@direct_access_rows, @pending_invitation_rows) %>
 
   <div class="mt-8 grid gap-4">
+    <%= render FlatPack::Divider::Component.new %>
     <%= render FlatPack::Heading::Component.new(
           text: access_management_t("manage.direct_title"),
           level: :h2,
           size: :xl,
           id: "people-with-direct-access"
         ) %>
-    <%= render FlatPack::Text::Component.new(
-          text: access_management_t("manage.direct_subtitle"),
-          size: :sm,
-          style: :muted
-        ) %>
 
     <% if people_rows.any? %>
       <%= render_access_people_list(@recording, people_rows, include_actor_type: show_actor_type_column) %>
     <% else %>
       <%= render FlatPack::Text::Component.new(
-            text: manage_access_empty_line,
+            text: access_management_t("manage.empty_here"),
             style: :muted
           ) %>
     <% end %>
@@ -55,6 +51,7 @@
 
   <% if @inherited_access_rows.any? %>
     <div class="mt-8 grid gap-4">
+      <%= render FlatPack::Divider::Component.new %>
       <%= render FlatPack::Heading::Component.new(
             text: accessible_t("manage.inherited_title"),
             level: :h2,

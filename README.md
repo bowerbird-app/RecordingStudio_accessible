@@ -537,7 +537,7 @@ A turbo-frame request still skips the layout. The frame draws the same registrat
 
 A copied manage-access index that still renders `header_actions` should register the actions instead. That partial is gone.
 
-The page title stays the layout title. Section headings are a step smaller: "People with direct access" and, when someone inherits access, "Other people with access". Nobody added directly is one muted line, not a bordered card. `manage.empty_title` and `manage.empty_subtitle` remain in the copy pack and are not shown. Use `manage.direct_title`, `manage.direct_subtitle`, `manage.empty_here`, and `manage.empty_from_parent`. The frame uses the same headings and line.
+The page title stays the layout title. A Flatpack divider sits above each section heading. The direct section is "People with direct access" and has no subtitle. The inherited section is "Other people with access" with "Access granted elsewhere". When nobody has direct access, the muted line is "No one has direct access yet". `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the copy pack and are not shown. The frame uses the same divider, headings, and line.
 
 #### Upgrading to 0.68.0
 
@@ -1813,13 +1813,12 @@ sits in the first column of a Flatpack grid (`cols: 2`, one column below
 `md` and two from `md` up) inside a card with the default border and no
 padding. The second column stays empty so the list stays about half the
 page on a wide screen. The page title stays the layout title. Each people
-section uses a smaller heading: "People with direct access", with "Access
-granted here", and "Other people with access", with "Access granted
-elsewhere", when someone inherits access. When nobody is added directly,
-that section is one muted line. If people inherit access it names the
-parent ("No one's been added here directly. People below get access from
-%{parent}."). Otherwise it says "No one's been added here yet." There is
-no empty card and no extra button. The frame uses the same headings and
+section uses a smaller heading. A Flatpack divider sits above
+"People with direct access" and, when someone inherits access, above
+"Other people with access". The direct section has no subtitle. The
+inherited section keeps "Access granted elsewhere". When nobody is added
+directly, the line is "No one has direct access yet". There is no empty
+card and no extra button. The frame uses the same divider, headings, and
 line. Screenshots: `docs/screenshots/manage-access-index-390.png`
 (phone), `docs/screenshots/manage-access-index-390-actions.png` (actions
 menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
@@ -2770,9 +2769,10 @@ The pack covers `manage.title`, `form.new_title`, `form.edit_title`,
 `manage.empty_title`, `manage.empty_subtitle`, `requests.list_title`, the default
 `manage.access_menu` label on `recording_studio_accessible_access_menu_item`,
 and the generated `recording_access_management_link` default. The screen
-shows the direct section and the empty line. It does not show
-`manage.empty_title` or `manage.empty_subtitle`. Those keys stay so an
-older override does not error. Flashes, errors,
+shows `manage.direct_title` and `manage.empty_here`. It does not show
+`manage.direct_subtitle`, `manage.empty_from_parent`, `manage.empty_title`,
+or `manage.empty_subtitle`. Those keys stay so an older override does not
+error. Flashes, errors,
 mail, invitation accept, role names, and `recordables.access.label` stay on
 the shared locale. Grants, roles, and authorization are unchanged.
 

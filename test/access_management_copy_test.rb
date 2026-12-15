@@ -27,7 +27,7 @@ class AccessManagementCopyTest < Minitest::Test
     assert_equal "Access", pack.text("manage.access_menu")
     assert_equal "People with direct access", pack.text("manage.direct_title")
     assert_equal "Access granted here", pack.text("manage.direct_subtitle")
-    assert_equal "No one's been added here yet.", pack.text("manage.empty_here")
+    assert_equal "No one has direct access yet", pack.text("manage.empty_here")
     assert_equal(
       "No one's been added here directly. People below get access from Launch plan.",
       pack.text("manage.empty_from_parent", parent: "Launch plan")

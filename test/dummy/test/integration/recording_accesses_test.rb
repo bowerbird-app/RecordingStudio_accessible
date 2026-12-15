@@ -48,8 +48,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, @admin.email
     assert_includes @response.body, "Integration Workspace"
     assert_manage_access_section_heading("People with direct access")
-    assert_includes @response.body, "Access granted here"
-    refute_includes @response.body, "No one's been added here yet."
+    refute_includes @response.body, "Access granted here"
+    refute_includes @response.body, "No one has direct access yet"
     refute_includes @response.body, "No direct access yet"
     refute_includes @response.body, "Direct access entries granted on this recording"
     refute_includes @response.body, "<table"
@@ -132,9 +132,9 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes @response.body, "Client onboarding"
     assert_manage_access_section_heading("People with direct access")
-    assert_includes @response.body, "Access granted here"
-    assert_manage_access_empty_line("No one's been added here directly. People below get access from Integration Workspace.")
-    refute_includes @response.body, "No one's been added here yet."
+    refute_includes @response.body, "Access granted here"
+    assert_manage_access_empty_line("No one has direct access yet")
+    refute_includes @response.body, "People below get access from"
     refute_includes @response.body, "No direct access yet"
     assert_manage_access_section_heading("Other people with access")
     assert_includes @response.body, "Access granted elsewhere"
@@ -155,7 +155,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     inherited_list = people_list_for(@admin.email)
     assert_people_list_in_first_column(inherited_list)
     assert_inherited_heading_outside_list_card(inherited_list)
-    assert_manage_access_empty_line("No one's been added here directly. People below get access from Integration Workspace.")
+    assert_manage_access_empty_line("No one has direct access yet")
 
     post recording_accesses_path, params: {
       access: {
@@ -180,8 +180,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "Manage access"
     assert_includes @response.body, "Launch plan"
     assert_manage_access_section_heading("People with direct access")
-    assert_includes @response.body, "Access granted here"
-    assert_manage_access_empty_line("No one's been added here yet.")
+    refute_includes @response.body, "Access granted here"
+    assert_manage_access_empty_line("No one has direct access yet")
     refute_includes @response.body, "People below get access from"
     refute_includes @response.body, "Other people with access"
     refute_includes @response.body, "No direct access yet"
@@ -199,7 +199,9 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#demo-access-editor-screen h1", text: "Manage access"
     assert_manage_access_section_heading("People with direct access")
     assert_manage_access_section_heading("Other people with access")
-    assert_manage_access_empty_line("No one's been added here directly. People below get access from Integration Workspace.")
+    assert_manage_access_empty_line("No one has direct access yet")
+    refute_includes @response.body, "Access granted here"
+    refute_includes @response.body, "People below get access from"
     refute_includes @response.body, "No direct access yet"
     refute_includes @response.body, "<html"
   end
@@ -218,7 +220,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_manage_access_section_heading("People with direct access")
-    refute_includes @response.body, "No one's been added here yet."
+    refute_includes @response.body, "Access granted here"
+    refute_includes @response.body, "No one has direct access yet"
     refute_includes @response.body, "No direct access yet"
 
     direct_list = people_list_for(direct_people.first.email)
@@ -828,6 +831,9 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes heading["class"].to_s.split, "fp-heading--xl"
     page_title = Nokogiri::HTML(@response.body).at_css("h1")
     refute_includes page_title["class"].to_s.split, "fp-heading--xl"
+    rule = heading.xpath("preceding::*[@role='separator']").last
+    assert rule, "expected a divider above #{title}"
+    assert_equal title, rule.xpath("following::h2").first.text.squish
   end
 
   def assert_manage_access_empty_line(text)

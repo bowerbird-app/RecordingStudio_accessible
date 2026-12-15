@@ -105,17 +105,6 @@ module RecordingStudioAccessible
       )
     end
 
-    # One muted line under the direct-access heading. The parent name is the
-    # recording this one sits in, when people below inherit from somewhere else.
-    def manage_access_empty_line
-      parent_name = manage_access_parent_name
-      if Array(@inherited_access_rows).any? && parent_name.present?
-        access_management_t("manage.empty_from_parent", parent: parent_name)
-      else
-        access_management_t("manage.empty_here")
-      end
-    end
-
     def access_role_options(recording = nil)
       RecordingStudioAccessible.roles_for(recording).map do |name|
         role = name.to_s
@@ -247,13 +236,6 @@ module RecordingStudioAccessible
     end
 
     private
-
-    def manage_access_parent_name
-      parent = @recording&.parent_recording
-      return if parent.blank?
-
-      RecordingStudio::Labels.title_for(parent.recordable).presence
-    end
 
     def render_access_person_item(recording, row, include_actor_type:)
       render FlatPack::List::Item.new(

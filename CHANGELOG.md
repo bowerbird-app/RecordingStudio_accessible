@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - Manage access registers `+ Access` and `Access requests` with `register_page_nav`. The Recording Studio default layout draws that group. The page no longer puts its own button group in `:page_nav_right`.
 - A turbo-frame request still skips the layout. The same registration is drawn in the frame, and those links still set `data-turbo-frame` to the host frame id. `Access requests` still includes the pending count in the label when that recording has a pending request.
-- Manage access keeps the page title at the layout size. The people sections use a smaller Flatpack heading: "People with direct access" ("Access granted here") and, when someone inherits access, "Other people with access" ("Access granted elsewhere"). The bordered empty card is gone. With nobody added directly, the page shows one muted line: "No one's been added here directly. People below get access from %{parent}." when people inherit access, and "No one's been added here yet." when they do not. `%{parent}` is the parent recording's name. The frame uses the same headings and line.
+- Manage access keeps the page title at the layout size. A Flatpack divider sits above each people heading. The direct section is "People with direct access" and has no subtitle. The inherited section is "Other people with access" with "Access granted elsewhere". When nobody is added directly, the line is "No one has direct access yet". The frame uses the same divider, headings, and line.
 
 ### Upgrade notes
 - No Accessible migration. Grants, roles, routes, and public helper signatures are unchanged.
@@ -17,7 +17,7 @@ All notable changes to this project will be documented in this file.
 - A copied `recording_accesses/index` that still renders `header_actions` or `recording_studio_page_nav_right` should call `register_page_nav` instead. The `header_actions` partial is gone.
 - A host editor modal still receives the screen inside its turbo frame. The buttons stay in that frame, with `data-turbo-frame` set to the frame id (Press Kits: `pk-editor-2xl-screen`). Flatpack's navigable modal does not yet paint the registration in its own chrome.
 - This repo tests Recording Studio `v7.8.0` and Flatpack `v0.2.0`. `register_page_nav` accepts `data:`, which is how the frame link targets the host frame.
-- The manage-access empty card is gone. `manage.empty_title` and `manage.empty_subtitle` stay in the locale and the copy pack so an existing override does not error, and the screen no longer shows them. The line is `manage.empty_here` and `manage.empty_from_parent`. The direct section is `manage.direct_title` and `manage.direct_subtitle`. A copied index that still renders the empty card should use those headings and the line instead.
+- The manage-access empty card is gone. `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the locale and the copy pack so an existing override does not error. The screen does not show them. The empty line is `manage.empty_here` ("No one has direct access yet"). The direct heading is `manage.direct_title`. A copied index that still renders the empty card should use the divider, that heading, and that line.
 
 ## [0.68.0] - 2026-12-14
 
