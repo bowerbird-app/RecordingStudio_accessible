@@ -40,6 +40,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, @editor.email
     assert_includes @response.body, "+ Access"
     assert_manage_access_actions([ "+ Access" ])
+    assert_manage_access_registered_once
     add_access = manage_access_row_action("+ Access")
     assert_nil add_access.at_css("svg")
     refute_includes @response.body, "Access requests"
@@ -259,6 +260,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_manage_access_actions([ "+ Access", "Access requests 1" ])
+    assert_manage_access_registered_once
     requests = manage_access_row_action("Access requests")
     assert_nil requests.at_css('[class*="badge-primary"]')
     assert_includes requests["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
@@ -367,12 +369,16 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
   end
 
   test "non-admin access managers are forbidden" do
+    [ @viewer, @editor ].each do |person|
+      sign_in person
+
+      get root_recording_accesses_path
+
+      assert_response :forbidden
+      refute_includes @response.body, "+ Access"
+    end
+
     sign_in @viewer
-
-    get root_recording_accesses_path
-
-    assert_response :forbidden
-
     post root_recording_accesses_path, params: {
       access: {
         email: @new_user.email,
@@ -711,6 +717,12 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
       flunk("expected the button group menu")
     panel.css("a.fp-menu-row").find { |link| link.text.squish.include?(label) } ||
       flunk("expected #{label} in the button group menu")
+  end
+
+  def assert_manage_access_registered_once
+    groups = Nokogiri::HTML(@response.body).css(".fp-button-group-menu")
+    assert_equal 1, groups.size, "expected the layout to draw the registered actions once"
+    assert groups.first.ancestors.any? { |node| node["class"].to_s.split.include?("fp-top-nav__right") }
   end
 
   def assert_manage_access_actions(labels)

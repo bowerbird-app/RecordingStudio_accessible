@@ -47,6 +47,10 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     adds = css_select("turbo-frame##{FRAME_ID} a").select { |node| node.text.include?("+ Access") }
     assert adds.any?
     adds.each { |node| assert_equal FRAME_ID, node["data-turbo-frame"] }
+    groups = css_select("turbo-frame##{FRAME_ID} .fp-button-group-menu")
+    assert_equal 1, groups.size
+    assert_equal "768", groups.first["data-collapse-at"]
+    assert_select ".fp-button-group-menu", count: 1
     edit = css_select("turbo-frame##{FRAME_ID} a").find { |node| node.text.squish == "Edit" }
     assert_equal FRAME_ID, edit["data-turbo-frame"]
     refute_includes response.body, "data-recording-studio-default-layout"
@@ -166,9 +170,13 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     get root_recording_accesses_path, headers: frame_headers
 
     assert_select "turbo-frame##{FRAME_ID} a", text: /Access requests 1/
-    link = css_select("turbo-frame##{FRAME_ID} a").find { |node| node.text.include?("Access requests") }
-    assert_includes link["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
-    assert_includes link["href"], "host_frame=#{FRAME_ID}"
+    links = css_select("turbo-frame##{FRAME_ID} a").select { |node| node.text.include?("Access requests") }
+    assert links.any?
+    links.each do |link|
+      assert_equal FRAME_ID, link["data-turbo-frame"]
+      assert_includes link["href"], recording_studio_accessible.recording_access_requests_path(@root_recording)
+      assert_includes link["href"], "host_frame=#{FRAME_ID}"
+    end
 
     get recording_studio_accessible.recording_access_requests_path(@root_recording), headers: frame_headers
 

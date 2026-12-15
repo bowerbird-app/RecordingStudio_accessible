@@ -527,6 +527,16 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.69.0
+
+No Accessible migration. Grants, roles, routes, and public helper signatures stay the same.
+
+Manage access registers `+ Access` and `Access requests` with `register_page_nav`. The Recording Studio default layout draws that group in the top nav. The page no longer fills `:page_nav_right` with its own button group. A host layout that replaces the default has to call `page_nav_button_group` (outlined, ghost, small, `collapse: :menu`) or those actions stay hidden.
+
+A turbo-frame request still skips the layout. The frame draws the same registration, and the links still name the host frame (`data-turbo-frame`). Press Kits' editor frame id stays `pk-editor-2xl-screen`. Flatpack's navigable modal does not yet paint that registration in the modal chrome, so the buttons stay in the frame body until that follow-up.
+
+A copied manage-access index that still renders `header_actions` should register the actions instead. That partial is gone.
+
 #### Upgrading to 0.68.0
 
 No Accessible migration. Grant checks, roles, last-admin protection, and `access_actor_types` stay the same.
@@ -1805,20 +1815,25 @@ strong border. Screenshots: `docs/screenshots/manage-access-index-390.png`
 (phone), `docs/screenshots/manage-access-index-390-actions.png` (actions
 menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 
-`+ Access` and `Access requests` use the ghost button style inside the
-top-right outlined ButtonGroup. `Access requests` joins the group when that
-recording has a pending request, and the count is part of the label. The
-group uses `collapse: :menu` (768px, the `md` breakpoint), so the row shows
-on a wide screen and the menu shows below that. A host layout must render
-`:page_nav_right`.
+`+ Access` and `Access requests` are registered with `register_page_nav`.
+The Recording Studio default layout draws them as ghost buttons in one
+outlined ButtonGroup on the top right. `Access requests` is registered
+when that recording has a pending request, and the count is part of the
+label. The layout uses `collapse: :menu` (768px, the `md` breakpoint), so
+the row shows on a wide screen and the menu shows below that. A host
+layout that replaces the default has to call `page_nav_button_group` or
+the actions stay hidden.
 
 The same screens can render inside a host turbo frame. Send `Turbo-Frame`
 with the editor screen id (Press Kits: `"#{modal_id}-screen"`). The response
 has no document layout and one `<turbo-frame>` with that id. The people
 lists, `+ Access`, role changes, remove, invite, and Access requests are
-inside it. Forms post back into the frame. A normal visit, with no
-`Turbo-Frame` header, is still the full page above. See the menu item
-`data:` option for how a host link opens that frame.
+inside it. The frame draws the same `register_page_nav` entries, because
+the layout is skipped, and those links set `data-turbo-frame` to the host
+frame id. Forms post back into the frame. A normal visit, with no
+`Turbo-Frame` header, is still the full page above. Flatpack's navigable
+modal does not yet paint the registration in its own chrome. See the menu
+item `data:` option for how a host link opens that frame.
 
 `AccessInvitation` records pending intent for an email address. `RecordingStudio::Access` records authorization for a persisted actor. `authorized?` and `role_for` read access grants only.
 

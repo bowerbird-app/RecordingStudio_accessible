@@ -7,10 +7,8 @@
        style: :default,
        anchor_href: recording_access_anchor_url
      ) %>
-  <% recording_studio_page_nav_right do %>
-    <%= render "header_actions" %>
-  <% end %>
 <% end %>
+<% register_manage_access_page_nav(@recording) %>
 
 <%= access_management_frame do %>
   <% if frame_request %>
@@ -23,7 +21,7 @@
         <%= access_frame_back_link(access_frame_people_href(@recording), access_management_t("manage.title")) %>
       <% end %>
       <div class="flex justify-end">
-        <%= render "header_actions" %>
+        <%= manage_access_page_nav_group %>
       </div>
     </div>
   <% end %>

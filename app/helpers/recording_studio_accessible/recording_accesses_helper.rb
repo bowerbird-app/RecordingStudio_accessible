@@ -15,6 +15,15 @@ module RecordingStudioAccessible
       "download" => "arrow-down-tray"
     }.freeze
 
+    # Same group the Recording Studio default layout passes to
+    # `page_nav_button_group`. A frame skips that layout, so it draws
+    # the registration with these options.
+    MANAGE_ACCESS_PAGE_NAV_STYLES = {
+      primary: { style: :ghost, size: :sm },
+      secondary: { style: :ghost, size: :sm },
+      destructive: { style: :ghost, size: :sm }
+    }.freeze
+
     def recording_access_index_back_url
       safe_local_navigation_url(params[:back_url], fallback: host_root_path)
     end
@@ -62,6 +71,38 @@ module RecordingStudioAccessible
       return {} unless access_management_frame_request?
 
       { data: { turbo_frame: access_frame_id } }
+    end
+
+    # One registration for `+ Access` and, when this recording has pending
+    # requests, `Access requests` plus the count. The default layout draws
+    # the group. A frame draws it with `manage_access_page_nav_group`.
+    def register_manage_access_page_nav(recording)
+      frame_data = access_frame_navigation[:data]
+      register_page_nav(
+        access_management_t("manage.add"),
+        new_recording_access_path_with_back_url(recording),
+        role: :primary,
+        data: frame_data
+      )
+
+      pending_requests = @pending_access_requests_count.to_i
+      return unless pending_requests.positive?
+
+      requests_label = "#{access_management_t('requests.list_title')} #{pending_requests}"
+      register_page_nav(
+        requests_label,
+        recording_access_requests_path(recording, **access_host_frame_query),
+        role: :secondary,
+        data: frame_data
+      )
+    end
+
+    def manage_access_page_nav_group
+      page_nav_button_group(
+        styles: MANAGE_ACCESS_PAGE_NAV_STYLES,
+        variant: :outlined,
+        collapse: :menu
+      )
     end
 
     def access_role_options(recording = nil)
