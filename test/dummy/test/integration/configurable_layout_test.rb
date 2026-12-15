@@ -100,7 +100,7 @@ class ConfigurableLayoutTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes @response.body, "layout-admin@example.com"
     assert_includes @response.body, "fp-list-item-title"
-    refute_includes @response.body, "People with access"
+    assert_includes @response.body, "People with direct access"
     refute_match(/<html/i, @response.body)
     assert_select "body[data-recording-studio-default-layout]", count: 0
   end

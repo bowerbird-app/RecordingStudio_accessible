@@ -47,7 +47,9 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
     assert_includes @response.body, @admin.email
     assert_includes @response.body, "Integration Workspace"
-    refute_includes @response.body, "People with access"
+    assert_manage_access_section_heading("People with direct access")
+    assert_includes @response.body, "Access granted here"
+    refute_includes @response.body, "No one's been added here yet."
     refute_includes @response.body, "No direct access yet"
     refute_includes @response.body, "Direct access entries granted on this recording"
     refute_includes @response.body, "<table"
@@ -129,9 +131,13 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes @response.body, "Client onboarding"
-    assert_includes @response.body, "No direct access yet"
-    refute_includes @response.body, "People with access"
-    assert_includes @response.body, "Other people with access"
+    assert_manage_access_section_heading("People with direct access")
+    assert_includes @response.body, "Access granted here"
+    assert_manage_access_empty_line("No one's been added here directly. People below get access from Integration Workspace.")
+    refute_includes @response.body, "No one's been added here yet."
+    refute_includes @response.body, "No direct access yet"
+    assert_manage_access_section_heading("Other people with access")
+    assert_includes @response.body, "Access granted elsewhere"
     refute_includes @response.body, ">Actions<"
     assert_includes @response.body, 'aria-label="Access point actions"'
     assert_includes @response.body, "Manage access"
@@ -149,7 +155,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     inherited_list = people_list_for(@admin.email)
     assert_people_list_in_first_column(inherited_list)
     assert_inherited_heading_outside_list_card(inherited_list)
-    assert_empty_direct_access_card
+    assert_manage_access_empty_line("No one's been added here directly. People below get access from Integration Workspace.")
 
     post recording_accesses_path, params: {
       access: {
@@ -159,6 +165,43 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :redirect
+  end
+
+  test "manage access empty state without inherited rows is one line" do
+    workspace = Workspace.create!(name: "Launch plan")
+    recording = create_root_recording(workspace)
+    previous = RecordingStudioAccessible.configuration.access_management_authorizer
+    RecordingStudioAccessible.configuration.access_management_authorizer = ->(**) { true }
+    sign_in @admin
+
+    get "/recording_studio_accessible/recordings/#{recording.id}/accesses"
+
+    assert_response :success
+    assert_includes @response.body, "Manage access"
+    assert_includes @response.body, "Launch plan"
+    assert_manage_access_section_heading("People with direct access")
+    assert_includes @response.body, "Access granted here"
+    assert_manage_access_empty_line("No one's been added here yet.")
+    refute_includes @response.body, "People below get access from"
+    refute_includes @response.body, "Other people with access"
+    refute_includes @response.body, "No direct access yet"
+    assert_select "#other-people-with-access", count: 0
+  ensure
+    RecordingStudioAccessible.configuration.access_management_authorizer = previous
+  end
+
+  test "a frame request uses the same section hierarchy" do
+    sign_in @admin
+
+    get recording_accesses_path, headers: { "Turbo-Frame" => "demo-access-editor-screen" }
+
+    assert_response :success
+    assert_select "turbo-frame#demo-access-editor-screen h1", text: "Manage access"
+    assert_manage_access_section_heading("People with direct access")
+    assert_manage_access_section_heading("Other people with access")
+    assert_manage_access_empty_line("No one's been added here directly. People below get access from Integration Workspace.")
+    refute_includes @response.body, "No direct access yet"
+    refute_includes @response.body, "<html"
   end
 
   test "manage access wraps direct and inherited people lists in first-column cards" do
@@ -174,6 +217,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get recording_accesses_path
 
     assert_response :success
+    assert_manage_access_section_heading("People with direct access")
+    refute_includes @response.body, "No one's been added here yet."
     refute_includes @response.body, "No direct access yet"
 
     direct_list = people_list_for(direct_people.first.email)
@@ -777,13 +822,20 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     refute_includes heading.ancestors, card
   end
 
-  def assert_empty_direct_access_card
-    anchor = Nokogiri::HTML(@response.body).at_css("#no-direct-grants")
-    assert anchor, "expected the empty direct-access state"
-    card = anchor.ancestors.find { |node| node["class"].to_s.split.include?("fp-card") }
-    assert card, "expected the empty state inside its card"
-    assert_includes card["class"].to_s.split, "border-2"
-    assert_nil card.at_css("ul.flat-pack-list")
-    assert_nil card.ancestors.find { |node| node["class"].to_s.split.include?("md:grid-cols-2") }
+  def assert_manage_access_section_heading(title)
+    heading = Nokogiri::HTML(@response.body).css("h2").find { |node| node.text.squish == title }
+    assert heading, "expected an h2 for #{title}"
+    assert_includes heading["class"].to_s.split, "fp-heading--xl"
+    page_title = Nokogiri::HTML(@response.body).at_css("h1")
+    refute_includes page_title["class"].to_s.split, "fp-heading--xl"
+  end
+
+  def assert_manage_access_empty_line(text)
+    line = Nokogiri::HTML(@response.body).css("p").find { |node| node.text.squish == text }
+    assert line, "expected the empty line #{text}"
+    assert_includes line["class"].to_s, "fp-type-body"
+    assert_includes line["class"].to_s, "text-[var(--surface-muted-content-color)]"
+    refute line.ancestors.any? { |node| node["class"].to_s.split.include?("fp-card") }
+    assert_nil line.at_css("a, button")
   end
 end

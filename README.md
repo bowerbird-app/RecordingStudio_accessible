@@ -537,6 +537,8 @@ A turbo-frame request still skips the layout. The frame draws the same registrat
 
 A copied manage-access index that still renders `header_actions` should register the actions instead. That partial is gone.
 
+The page title stays the layout title. Section headings are a step smaller: "People with direct access" and, when someone inherits access, "Other people with access". Nobody added directly is one muted line, not a bordered card. `manage.empty_title` and `manage.empty_subtitle` remain in the copy pack and are not shown. Use `manage.direct_title`, `manage.direct_subtitle`, `manage.empty_here`, and `manage.empty_from_parent`. The frame uses the same headings and line.
+
 #### Upgrading to 0.68.0
 
 No Accessible migration. Grant checks, roles, last-admin protection, and `access_actor_types` stay the same.
@@ -1810,8 +1812,15 @@ stay on that line. Pending invitations always use the icon. Each list
 sits in the first column of a Flatpack grid (`cols: 2`, one column below
 `md` and two from `md` up) inside a card with the default border and no
 padding. The second column stays empty so the list stays about half the
-page on a wide screen. The empty-state card is separate and keeps its
-strong border. Screenshots: `docs/screenshots/manage-access-index-390.png`
+page on a wide screen. The page title stays the layout title. Each people
+section uses a smaller heading: "People with direct access", with "Access
+granted here", and "Other people with access", with "Access granted
+elsewhere", when someone inherits access. When nobody is added directly,
+that section is one muted line. If people inherit access it names the
+parent ("No one's been added here directly. People below get access from
+%{parent}."). Otherwise it says "No one's been added here yet." There is
+no empty card and no extra button. The frame uses the same headings and
+line. Screenshots: `docs/screenshots/manage-access-index-390.png`
 (phone), `docs/screenshots/manage-access-index-390-actions.png` (actions
 menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 
@@ -2731,6 +2740,10 @@ en:
         title: "Teams"
         add: "+ Teammate"
         add_access: "+ Teammate"
+        direct_title: "People on this team"
+        direct_subtitle: "Added to this team"
+        empty_here: "No teammates yet."
+        empty_from_parent: "No teammates here yet. People below get access from %{parent}."
         empty_title: "No teammates yet"
         empty_subtitle: "Invite someone onto this team."
         access_menu: "Teams"
@@ -2752,10 +2765,14 @@ titles from query params. If the callable raises or returns junk, the page
 keeps the defaults.
 
 The pack covers `manage.title`, `form.new_title`, `form.edit_title`,
-`manage.add`, `manage.add_access`, `manage.empty_title`,
-`manage.empty_subtitle`, `requests.list_title`, the default
+`manage.add`, `manage.add_access`, `manage.direct_title`,
+`manage.direct_subtitle`, `manage.empty_here`, `manage.empty_from_parent`,
+`manage.empty_title`, `manage.empty_subtitle`, `requests.list_title`, the default
 `manage.access_menu` label on `recording_studio_accessible_access_menu_item`,
-and the generated `recording_access_management_link` default. Flashes, errors,
+and the generated `recording_access_management_link` default. The screen
+shows the direct section and the empty line. It does not show
+`manage.empty_title` or `manage.empty_subtitle`. Those keys stay so an
+older override does not error. Flashes, errors,
 mail, invitation accept, role names, and `recordables.access.label` stay on
 the shared locale. Grants, roles, and authorization are unchanged.
 
