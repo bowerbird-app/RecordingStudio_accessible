@@ -25,6 +25,16 @@ module RecordingStudioAccessible
       )
     end
 
+    def recording_studio_accessible_viewer_avatars(recording, size: :sm, max: 3, overlap: :sm, scope: :direct)
+      return "".html_safe unless recording_studio_accessible_flatpack_available?
+      return "".html_safe unless recording_studio_accessible_view?(recording)
+
+      avatar_items = recording_studio_accessible_viewer_avatar_items(recording, scope: scope)
+      return "".html_safe if avatar_items.blank?
+
+      render recording_studio_accessible_viewer_avatar_group(avatar_items, size: size, max: max, overlap: overlap)
+    end
+
     def recording_studio_accessible_access_menu_item(recording, dropdown, label: Copy::UNSET, scope: :direct, data: nil,
                                                      icon: "users")
       return unless recording_studio_accessible_access_menu_available?(dropdown)
@@ -166,6 +176,33 @@ module RecordingStudioAccessible
         recording: recording,
         actor: recording_studio_accessible_current_actor,
         controller: self
+      )
+    end
+
+    def recording_studio_accessible_view?(recording)
+      RecordingStudioAccessible.authorized?(
+        actor: recording_studio_accessible_current_actor,
+        recording: recording,
+        role: :view
+      )
+    end
+
+    def recording_studio_accessible_viewer_avatar_items(recording, scope: :direct)
+      recording_studio_accessible_access_holders(recording, scope: scope).filter_map do |access_holder|
+        next unless RecordingStudioAccessible.configuration.listed_access_management_actor?(access_holder)
+
+        RecordingStudioAccessible.configuration.avatar_for(access_holder)
+      end
+    end
+
+    def recording_studio_accessible_viewer_avatar_group(avatar_items, size:, max:, overlap:)
+      FlatPack::AvatarGroup::Component.new(
+        items: avatar_items,
+        max: max,
+        size: size,
+        overlap: overlap,
+        show_tooltip: false,
+        show_overflow: true
       )
     end
 

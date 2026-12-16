@@ -2063,6 +2063,14 @@ end
 
 When no access holders exist, or no holders resolve to avatar data, the helper renders a `"+ Access"` FlatPack button. Pass `button_style:` to customize that fallback button.
 
+Anyone who can view the recording can see those faces without the manage controls:
+
+```erb
+<%= recording_studio_accessible_viewer_avatars(recording) %>
+```
+
+That helper is read-only. It shows the people the access page would list (`User` by default; the same `access_management_listed_actor_types` list). It has no "+ Access" button, no lock button, and no link to manage access. Overflow is a count, not a link. If nobody is listed, or the current person cannot view the recording, it renders nothing. Size, max, overlap, and `scope:` match `recording_studio_accessible_avatars`.
+
 The same manage-access path can sit inside a Flatpack dropdown. The menu label is `Access` (no plus). A badge shows how many people have access. Flatpack menu items do not render avatars, so use the avatar helper when the faces should stay on the toolbar.
 
 ```erb

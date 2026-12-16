@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.1] - 2026-12-16
+
+### Added
+- `recording_studio_accessible_viewer_avatars` shows the same Flatpack AvatarGroup of people who have access, for anyone who can view the recording. It is read-only: no "+ Access" button, no lock button, and no link to manage access. Overflow is a count only. When nobody listed has a face, or the current actor cannot view, it renders nothing. Faces follow `access_management_listed_actor_types` (User by default), the same list as the access page.
+
+### Upgrade notes
+- No Accessible migration. `recording_studio_accessible_avatars`, the manage-access gate, and the Access menu item are unchanged.
+- Hosts that want faces in a conversation header or other view-only chrome can call `recording_studio_accessible_viewer_avatars(recording)`. Pass `scope: :all` when inherited grants should count, matching the existing helper.
+
 ## [0.69.0] - 2026-12-15
 
 ### Changed
