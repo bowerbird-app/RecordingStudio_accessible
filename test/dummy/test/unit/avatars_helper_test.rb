@@ -490,10 +490,134 @@ class AvatarsHelperTest < Minitest::Test
     Object.const_set(:FlatPack, flat_pack) if defined?(flat_pack) && !Object.const_defined?(:FlatPack, false)
   end
 
+  def test_viewer_avatars_render_for_a_viewer_who_cannot_manage_access
+    actor = listed_actor("User", "Ada Lovelace", "https://example.com/ada.png")
+    recording = Recording.new(42, "42")
+    RecordingStudioAccessible.configuration.access_management_authorizer = ->(**) { false }
+    RecordingStudioAccessible.configuration.avatar_resolver = lambda do |access_holder|
+      { name: access_holder.label, image_url: access_holder.avatar_url }
+    end
+
+    html = with_view_authorization(true) do
+      with_access_recordings(recording, [access_recording_for(actor)]) do
+        ViewContext.new.recording_studio_accessible_viewer_avatars(recording)
+      end
+    end
+
+    assert_includes html, "<avatar-group"
+    assert_includes html, 'data-avatar-name="Ada Lovelace"'
+    assert_includes html, 'data-avatar-src="https://example.com/ada.png"'
+    refute_includes html, "flex items-center justify-between"
+    refute_includes html, "+ Access"
+    refute_includes html, "lock-closed"
+    refute_includes html, "Manage access"
+    refute_includes html, "/recordings/42/accesses"
+  end
+
+  def test_viewer_avatars_render_nothing_for_a_non_viewer
+    actor = listed_actor("User", "Ada Lovelace", "https://example.com/ada.png")
+    recording = Recording.new(42, "42")
+    RecordingStudioAccessible.configuration.avatar_resolver = lambda do |access_holder|
+      { name: access_holder.label, image_url: access_holder.avatar_url }
+    end
+
+    html = with_view_authorization(false) do
+      with_access_recordings(recording, [access_recording_for(actor)], expected_calls: []) do
+        ViewContext.new.recording_studio_accessible_viewer_avatars(recording)
+      end
+    end
+
+    assert_equal "", html
+  end
+
+  def test_viewer_avatars_have_no_manage_controls_or_access_management_links
+    actor = listed_actor("User", "Ada Lovelace", "https://example.com/ada.png")
+    recording = Recording.new(42, "42")
+    RecordingStudioAccessible.configuration.avatar_resolver = lambda do |access_holder|
+      {
+        name: access_holder.label,
+        image_url: access_holder.avatar_url,
+        href: "/users/123"
+      }
+    end
+
+    html = with_view_authorization(true) do
+      with_access_recordings(recording, [access_recording_for(actor)]) do
+        ViewContext.new.recording_studio_accessible_viewer_avatars(recording)
+      end
+    end
+
+    assert_includes html, "<avatar-group"
+    refute_includes html, "<button"
+    refute_includes html, "+ Access"
+    refute_includes html, "Add access"
+    refute_includes html, "lock-closed"
+    refute_includes html, "Manage access"
+    refute_includes html, 'data-overflow-href="/recordings/42/accesses"'
+    refute_includes html, 'data-avatar-href="/recordings/42/accesses"'
+    refute_includes html, 'data-href="/recordings/42/accesses"'
+  end
+
+  def test_viewer_avatars_render_nothing_when_nobody_is_listed
+    recording = Recording.new(42, "42")
+
+    html = with_view_authorization(true) do
+      with_access_recordings(recording, []) do
+        ViewContext.new.recording_studio_accessible_viewer_avatars(recording)
+      end
+    end
+
+    assert_equal "", html
+    refute_includes html, "+ Access"
+    refute_includes html, "avatar-group"
+  end
+
+  def test_viewer_avatars_omit_actor_types_the_access_page_does_not_list
+    user = listed_actor("User", "Ada Lovelace", "https://example.com/ada.png")
+    workspace = listed_actor("Workspace", "Ops", "https://example.com/ops.png")
+    recording = Recording.new(42, "42")
+    RecordingStudioAccessible.configuration.avatar_resolver = lambda do |access_holder|
+      { name: access_holder.label, image_url: access_holder.avatar_url }
+    end
+
+    html = with_view_authorization(true) do
+      with_access_recordings(recording, [access_recording_for(user), access_recording_for(workspace)]) do
+        ViewContext.new.recording_studio_accessible_viewer_avatars(recording)
+      end
+    end
+
+    assert_includes html, 'data-avatar-name="Ada Lovelace"'
+    refute_includes html, 'data-avatar-name="Ops"'
+  end
+
   private
 
   def access_recording_for(actor)
     AccessRecording.new(AccessGrant.new(actor))
+  end
+
+  def listed_actor(type_name, label, avatar_url = nil)
+    actor_class = Class.new do
+      attr_reader :label, :avatar_url
+
+      def initialize(label, avatar_url)
+        @label = label
+        @avatar_url = avatar_url
+      end
+
+      def self.base_class
+        self
+      end
+    end
+    actor_class.define_singleton_method(:name) { type_name }
+    actor_class.new(label, avatar_url)
+  end
+
+  def with_view_authorization(allowed, &block)
+    RecordingStudioAccessible.configuration.access_management_current_actor_resolver = ->(**) { :viewer }
+    RecordingStudioAccessible.stub(:authorized?, lambda { |**kwargs|
+      allowed && kwargs[:actor] == :viewer && kwargs[:recording] && kwargs[:role].to_s == "view"
+    }, &block)
   end
 
   def scoped_grant(actor, parent_id, sequence)
