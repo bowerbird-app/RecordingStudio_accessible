@@ -10,8 +10,9 @@ RecordingStudioApi.configure do |config|
   config.rate_limit_api_pre_auth_enabled = false
   config.rate_limit_api_enabled = false
   config.rate_limit_fail_closed = false if config.respond_to?(:rate_limit_fail_closed=)
-  config.api_management_authorization_required = false
   config.documentation_enabled = false if config.respond_to?(:documentation_enabled=)
+  # API 1.26 requires root_type on the public API. Boot raises when it is blank.
+  config.root_type = "Workspace"
   # Dummy has no AdminRoot. API 1.2 only declares and registers AdminApi when
   # this list is non-empty, so leave it empty and do not register the type.
   config.admin_root_recordable_type_names = []
@@ -27,7 +28,7 @@ ACCESS_MANAGEMENT_ACTIONS = %i[list_access grant_access update_access revoke_acc
     serializer: lambda { |recordable, **|
       { name: recordable.try(:name) || recordable.try(:title) }
     },
-    output_keys: %i[name]
+    output_keys: { name: { type: "string" } }
   )
 end
 
@@ -39,7 +40,7 @@ RecordingStudioApi.register_recordable_type_api(
   serializer: lambda { |recordable, **|
     { name: recordable.try(:title) }
   },
-  output_keys: %i[name]
+  output_keys: { name: { type: "string" } }
 )
 
 # Not an accessible recordable. The public name is Album, so an access tool
@@ -58,5 +59,5 @@ RecordingStudioApi.register_recordable_type_api(
   serializer: lambda { |recordable, **|
     { name: recordable.try(:name) }
   },
-  output_keys: %i[name]
+  output_keys: { name: { type: "string" } }
 )

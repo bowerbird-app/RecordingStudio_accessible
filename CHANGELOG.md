@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.2] - 2026-12-16
+
+### Changed
+- Development and dummy Gemfiles pin Recording Studio API `~> 1.31` at tag `v1.31.0`.
+- The dummy API initializer sets `config.root_type = "Workspace"`. Dummy recordable type APIs declare typed output keys, `output_keys: { name: { type: "string" } }`.
+- The dummy no longer sets `api_management_authorization_required`. Recording Studio API 1.26 removed that setter. Leaving the assignment raises at boot.
+
+### Upgrade notes
+- No gem code change. No Accessible migration. Access decisions are unchanged.
+- The gemspec has no Recording Studio API dependency.
+
 ## [0.69.1] - 2026-12-16
 
 ### Added

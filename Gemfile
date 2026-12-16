@@ -34,9 +34,9 @@ gem "recording_studio_admin", "~> 2.19",
     github: "bowerbird-app/RecordingStudio_admin",
     tag: "v2.19.1",
     require: false
-gem "recording_studio_api", "~> 1.19",
+gem "recording_studio_api", "~> 1.31",
     github: "bowerbird-app/RecordingStudio_api",
-    tag: "v1.19.0",
+    tag: "v1.31.0",
     require: false
 gem "recording_studio_attachable", "~> 0.33",
     github: "bowerbird-app/RecordingStudio_attachable",

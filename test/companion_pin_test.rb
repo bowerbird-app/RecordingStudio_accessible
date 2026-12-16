@@ -12,14 +12,14 @@ class CompanionPinTest < Minitest::Test
     "recording_studio_metrics" => "0.9.2",
     "recording_studio_cache" => "0.7.1",
     "recording_studio_admin" => "2.19.1",
-    "recording_studio_api" => "1.19.0",
+    "recording_studio_api" => "1.31.0",
     "recording_studio_icons" => "0.4.2",
     "recording_studio_logs" => "0.8.2",
     "recording_studio_moveable" => "6.0.3"
   }.freeze
 
   DUMMY_ONLY_PINS = {
-    "recording_studio_api" => "1.21.3",
+    "recording_studio_api" => "1.31.0",
     "recording_studio_mcp" => "0.46.0",
     "recording_studio_oauth" => "0.26.0",
     "recording_studio_site_settings" => "0.6.0",
