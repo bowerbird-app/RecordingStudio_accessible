@@ -14,16 +14,7 @@ module RecordingStudio
       end
 
       def resolve_role
-        return nil unless actor && recording
-
-        best_name = nil
-        best_rank = nil
-        path.lookup_recordings.each do |node|
-          lookup.roles_for(node).each do |role|
-            best_name, best_rank = stronger_role(best_name, best_rank, node, role)
-          end
-        end
-        best_name
+        resolved_grant.first
       end
 
       def stronger_role(best_name, best_rank, node, role)
@@ -62,6 +53,12 @@ module RecordingStudio
         end
       end
 
+      def resolved_grant
+        return [nil, []] unless actor && recording
+
+        @resolved_grant ||= capture_grant
+      end
+
       def closed_custom_role?(node, role)
         RecordingStudioAccessible::RoleRegistry.custom_name?(role) &&
           !RecordingStudioAccessible::RoleRegistry.declares?(node, role)
@@ -77,6 +74,19 @@ module RecordingStudio
 
       def roles_on_path
         path.lookup_recordings.flat_map { |path_recording| lookup.roles_for(path_recording) }
+      end
+
+      def capture_grant
+        best_name = nil
+        best_rank = nil
+        nodes = path.lookup_recordings.map do |node|
+          roles = lookup.roles_for(node)
+          roles.each do |role|
+            best_name, best_rank = stronger_role(best_name, best_rank, node, role)
+          end
+          [node, roles]
+        end
+        [best_name, nodes]
       end
 
       def path

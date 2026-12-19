@@ -127,7 +127,9 @@ module RecordingStudioAccessible
         path: PreparedPath.new(path),
         lookup: lookup
       )
-      resolver.resolve_role&.to_sym
+      snapshot = GrantRoleCache.snapshot_from(resolver)
+      GrantRoleCache.write(actor: actor, recording: recording, snapshot: snapshot)
+      snapshot.role
     end
 
     def denied(list)
