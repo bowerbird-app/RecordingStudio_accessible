@@ -25,11 +25,15 @@ module RecordingStudioAccessible
     end
 
     def resolve_from_grants
-      resolver = RecordingStudio::Services::AccessResolver.new(actor: @actor, recording: @recording)
-      return success(resolver.resolve_role&.to_sym) unless @role
+      snapshot = GrantRoleCache.fetch(actor: @actor, recording: @recording) do
+        GrantRoleCache.snapshot_from(
+          RecordingStudio::Services::AccessResolver.new(actor: @actor, recording: @recording)
+        )
+      end
+      return success(snapshot.role) unless @role
       return success(false) if custom_role_closed?
 
-      success(resolver.meets?(@role))
+      success(snapshot.meets?(@recording, @role))
     end
 
     # The batch read already ran. before_service ran before that read.

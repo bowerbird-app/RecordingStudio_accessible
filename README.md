@@ -527,6 +527,12 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.69.3
+
+No Accessible migration. Public method signatures are unchanged. Allow and deny stay the same.
+
+Inside a request query cache, `role_for` and `authorized?` reuse the resolved grant for the same actor, recording id, `parent_recording_id`, and `root_recording_id`. `roles_for` writes that grant for each recording it resolved. Hooks still run on every call. A write clears the cache. See [Checking access](#checking-access).
+
 #### Upgrading to 0.69.0
 
 No Accessible migration. Grants, roles, routes, and public helper signatures stay the same.
@@ -2163,6 +2169,17 @@ child's direct role remains `view` while its effective role is `admin`.
 query. A dependent grant loads its manager recording, that manager's access
 row, and the manager's parent recording once per hop. A manager row missing
 from that load is denied, the same as a missing manager.
+
+Inside a request, those checks keep the resolved grant in the Active Record
+query cache. The key is the actor, the recording id, and that object's
+`parent_recording_id` and `root_recording_id`. A later `role_for` or
+`authorized?` for the same key reuses the grant and skips the path and grant
+queries. `roles_for` writes the same cache for each recording it resolved.
+`before_service`, `around_service`, and `after_service` still run on every
+call. The cache holds the grant, not a hook's replacement. A write, including
+a grant, revoke, role change, trash, or dependent-manager change, clears the
+query cache, so the next check reads grants again. Two objects with the same
+id and different parent or root ids do not share a cached grant.
 
 `roles_for(actor:, recordings:)` returns a hash from each recording to that
 same role, or nil when the actor has none. An empty list is `{}`. A nil actor

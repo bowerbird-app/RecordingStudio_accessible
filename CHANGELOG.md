@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.3] - 2026-12-19
+
+### Changed
+- Inside a request query cache, `role_for` and `authorized?` reuse the resolved grant for the same actor and recording. `roles_for` writes that grant for each resolved recording. A later check in the same request still runs `before_service`, `around_service`, and `after_service`. The cache key includes the actor type and id, the recording id, `parent_recording_id`, and `root_recording_id`. A nil role is stored as a snapshot, so a deny is reused too. Any database write clears the query cache, including a grant, revoke, role change, trash, or dependent-manager change.
+
+### Upgrade notes
+- No Accessible migration. Public method signatures are unchanged. Access decisions are unchanged.
+- Hosts that check the same recording more than once in one request, or that call `roles_for` and then `role_for` or `authorized?` on those recordings, issue fewer grant queries. Hooks still run on every call. An `around_service` hook can still replace a cached grant.
+- `test/dummy/script/benchmark_roles_for.rb` now also measures 50 sibling pages under one press-center folder: looped `role_for`, repeated `authorized?` and `role_for` on one page, `roles_for`, and `roles_for` followed by per-page checks.
+
 ## [0.69.2] - 2026-12-16
 
 ### Changed

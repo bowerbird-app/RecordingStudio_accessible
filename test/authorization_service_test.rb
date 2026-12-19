@@ -88,6 +88,7 @@ class AuthorizationServiceTest < Minitest::Test
         resolver.define_singleton_method(:meets?) do |minimum|
           RecordingStudio::AccessRoles.satisfies?(role: role, minimum_role: minimum)
         end
+        resolver.define_singleton_method(:resolved_grant) { [role.to_sym, [[Object.new, [role.to_s]]]] }
       end
     end
   end

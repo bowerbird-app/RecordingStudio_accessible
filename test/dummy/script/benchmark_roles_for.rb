@@ -1,22 +1,34 @@
 # frozen_string_literal: true
 
-# Query count and wall time for N role_for calls against one roles_for call.
+# Query count and wall time for role_for, roles_for, and authorized?.
 #
 # Run from the dummy app:
 #
 #   bin/rails runner script/benchmark_roles_for.rb
 #
-# The first run creates a chain of 50 folders under one root and later runs
-# reuse it. The actor's role on every node is admin, inherited from the root.
+# The first run creates two trees and later runs reuse them:
+#
+# 1. A chain of 50 folders under one root. The actor's role on every node is
+#    admin, inherited from the root.
+# 2. A press center folder under one workspace, with 50 sibling pages. The
+#    actor's role on every page is admin, inherited from the root.
+#
 # Each sample is one cold request: the query cache is cleared, then the work
 # runs inside a request-style cache. SQL counts skip schema, transaction, and
 # cache hits. Wall time is the median of 5 samples after one warmup.
 #
-# role_for is the previous per-recording read. roles_for is the batch read.
+# Sibling workloads:
+# - looped role_for, one call per page
+# - repeated authorized?(:view, :edit, :admin) and role_for on the same page
+# - bulk roles_for
+# - roles_for, then role_for and authorized?(:view) on each page
+#
 # The script exits unless RAILS_ENV is development or test.
 
 COUNTS = [10, 50].freeze
 RUNS = 5
+SIBLING_COUNT = 50
+REPEAT_CHECKS = 10
 
 module BenchRolesFor
   module_function
@@ -27,9 +39,12 @@ module BenchRolesFor
     Rails.logger.level = :error if Rails.logger
     ActiveJob::Base.queue_adapter = :test
     silence_query_tags!
-    tree = ensure_tree
-    rows = COUNTS.map { |count| bench(tree, count) }
-    print_table(rows)
+    chain = ensure_chain_tree
+    siblings = ensure_sibling_tree
+    chain_rows = COUNTS.map { |count| bench_chain(chain, count) }
+    sibling_rows = COUNTS.map { |count| bench_siblings(siblings, count) }
+    print_chain_table(chain_rows)
+    print_sibling_table(sibling_rows)
   end
 
   def refuse_outside_development_or_test!
@@ -50,7 +65,7 @@ module BenchRolesFor
     ActiveRecord::QueryLogs.define_singleton_method(:call) { |sql, _connection = nil| sql }
   end
 
-  def bench(tree, count)
+  def bench_chain(tree, count)
     actor = User.find(tree.fetch(:actor_id))
     targets = tree.fetch(:node_ids).last(count).map { |id| RecordingStudio::Recording.find(id) }
     raise "expected #{count} recordings, got #{targets.size}" unless targets.size == count
@@ -62,6 +77,64 @@ module BenchRolesFor
     end
 
     { recordings: count, role_for: single, roles_for: batch }
+  end
+
+  def bench_siblings(tree, count)
+    actor = User.find(tree.fetch(:actor_id))
+    targets = tree.fetch(:page_ids).first(count).map { |id| RecordingStudio::Recording.find(id) }
+    raise "expected #{count} pages, got #{targets.size}" unless targets.size == count
+
+    page = targets.first
+    looped = sample { loop_role_for(actor, targets) }
+    repeated = sample { repeat_checks(actor, page) }
+    batch = sample { RecordingStudioAccessible.roles_for(actor: actor, recordings: targets) }
+    warmed = sample { batch_then_checks(actor, targets) }
+    assert_admin_roles!(batch[:result])
+    assert_admin_roles!(warmed[:result])
+
+    {
+      recordings: count,
+      looped: looped,
+      repeated: repeated,
+      roles_for: batch,
+      warmed: warmed
+    }
+  end
+
+  def loop_role_for(actor, targets)
+    targets.each do |recording|
+      role = RecordingStudioAccessible.role_for(actor: actor, recording: recording)
+      raise "expected :admin for #{recording.id}, got #{role.inspect}" unless role == :admin
+    end
+  end
+
+  def repeat_checks(actor, recording)
+    REPEAT_CHECKS.times do
+      %i[view edit admin].each do |role|
+        allowed = RecordingStudioAccessible.authorized?(actor: actor, recording: recording, role: role)
+        raise "expected #{role} on #{recording.id}" unless allowed
+      end
+      found = RecordingStudioAccessible.role_for(actor: actor, recording: recording)
+      raise "expected :admin for #{recording.id}, got #{found.inspect}" unless found == :admin
+    end
+  end
+
+  def batch_then_checks(actor, targets)
+    roles = RecordingStudioAccessible.roles_for(actor: actor, recordings: targets)
+    targets.each do |recording|
+      found = RecordingStudioAccessible.role_for(actor: actor, recording: recording)
+      raise "expected :admin for #{recording.id}, got #{found.inspect}" unless found == :admin
+
+      allowed = RecordingStudioAccessible.authorized?(actor: actor, recording: recording, role: :view)
+      raise "expected view on #{recording.id}" unless allowed
+    end
+    roles
+  end
+
+  def assert_admin_roles!(roles)
+    roles.each do |recording, role|
+      raise "expected :admin for #{recording.id}, got #{role.inspect}" unless role == :admin
+    end
   end
 
   def sample
@@ -110,10 +183,10 @@ module BenchRolesFor
     ordered[ordered.length / 2]
   end
 
-  def ensure_tree
+  def ensure_chain_tree
     name = "Roles for bench"
     workspace = Workspace.find_by(name: name)
-    existing = existing_tree(workspace) if workspace
+    existing = existing_chain_tree(workspace) if workspace
     return existing if existing
 
     owner = user("roles-for-bench-owner@example.com")
@@ -129,7 +202,7 @@ module BenchRolesFor
     { actor_id: actor.id, node_ids: nodes.map(&:id) }
   end
 
-  def existing_tree(workspace)
+  def existing_chain_tree(workspace)
     root = RecordingStudio.root_recording_for(workspace)
     return if root.nil?
 
@@ -148,6 +221,73 @@ module BenchRolesFor
     return unless RecordingStudioAccessible.role_for(actor: actor, recording: nodes.last) == :admin
 
     { actor_id: actor.id, node_ids: nodes.map(&:id) }
+  end
+
+  def ensure_sibling_tree
+    name = "Roles for sibling bench"
+    workspace = Workspace.find_by(name: name)
+    existing = existing_sibling_tree(workspace) if workspace
+    return existing if existing
+
+    owner = user("roles-for-bench-owner@example.com")
+    Current.actor = owner
+    workspace ||= Workspace.create!(name: name)
+    root = RecordingStudio.root_recording_for(workspace) || create_root!(workspace, owner)
+    RecordingStudioAccessible.bootstrap_owner_access!(recording: root, actor: owner)
+    actor = user("roles-for-bench-actor@example.com")
+    grant!(recording: root, actor: actor, role: :admin, manager_actor: owner)
+    folder = workspace.folders.find_by(name: "Press center") ||
+             workspace.folders.create!(name: "Press center", summary: "Press center", position: 0)
+    center = child_recording(folder, root)
+    pages = SIBLING_COUNT.times.map { |index| sibling_page(folder, center, index) }
+    raise "built #{pages.size} pages" unless pages.size == SIBLING_COUNT
+
+    { actor_id: actor.id, page_ids: pages.map(&:id) }
+  end
+
+  def existing_sibling_tree(workspace)
+    root = RecordingStudio.root_recording_for(workspace)
+    return if root.nil?
+
+    folder = workspace.folders.find_by(name: "Press center")
+    return if folder.nil?
+
+    center = RecordingStudio::Recording.unscoped.kept.find_by(
+      parent_recording_id: root.id, recordable_type: "Folder", recordable_id: folder.id
+    )
+    return if center.nil?
+
+    pages = RecordingStudio::Recording.unscoped.kept.where(
+      parent_recording_id: center.id, recordable_type: "Page"
+    ).order(:created_at, :id).limit(SIBLING_COUNT).to_a
+    return if pages.size != SIBLING_COUNT
+
+    actor = User.find_by(email: "roles-for-bench-actor@example.com")
+    return if actor.nil?
+    return unless RecordingStudioAccessible.role_for(actor: actor, recording: pages.last) == :admin
+
+    { actor_id: actor.id, page_ids: pages.map(&:id) }
+  end
+
+  def sibling_page(folder, center, index)
+    page = folder.pages.find_by(title: "Sibling #{index}") ||
+           folder.pages.create!(title: "Sibling #{index}", summary: "Sibling", position: index)
+    child_recording(page, center)
+  end
+
+  def child_recording(recordable, parent)
+    found = RecordingStudio::Recording.unscoped.kept.find_by(
+      parent_recording_id: parent.id,
+      recordable_type: recordable.class.name,
+      recordable_id: recordable.id
+    )
+    return found if found
+
+    RecordingStudio.root_recording_or_self(parent).record(
+      recordable,
+      parent_recording: parent,
+      actor: Current.actor
+    )
   end
 
   def chain(root, length)
@@ -203,8 +343,9 @@ module BenchRolesFor
     User.create!(email: email, password: "Password", password_confirmation: "Password")
   end
 
-  def print_table(rows)
+  def print_chain_table(rows)
     puts
+    puts "chain"
     puts "| recordings | role_for queries | role_for ms | roles_for queries | roles_for ms |"
     puts "| --- | --- | --- | --- | --- |"
     rows.each do |row|
@@ -218,9 +359,37 @@ module BenchRolesFor
       )
     end
     puts
-    puts "cached hits during measured runs: " \
+    puts "cached hits during measured chain runs: " \
          "role_for #{rows.map { |row| row[:role_for][:cached] }.inspect}, " \
          "roles_for #{rows.map { |row| row[:roles_for][:cached] }.inspect}"
+  end
+
+  def print_sibling_table(rows)
+    puts
+    puts "siblings"
+    puts "| pages | looped role_for q | looped ms | repeated checks q | repeated ms | " \
+         "roles_for q | roles_for ms | roles_for then checks q | roles_for then checks ms |"
+    puts "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+    rows.each do |row|
+      puts format(
+        "| %d | %d | %.2f | %d | %.2f | %d | %.2f | %d | %.2f |",
+        row[:recordings],
+        row[:looped][:queries],
+        row[:looped][:wall_ms],
+        row[:repeated][:queries],
+        row[:repeated][:wall_ms],
+        row[:roles_for][:queries],
+        row[:roles_for][:wall_ms],
+        row[:warmed][:queries],
+        row[:warmed][:wall_ms]
+      )
+    end
+    puts
+    puts "cached hits during measured sibling runs: " \
+         "looped #{rows.map { |row| row[:looped][:cached] }.inspect}, " \
+         "repeated #{rows.map { |row| row[:repeated][:cached] }.inspect}, " \
+         "roles_for #{rows.map { |row| row[:roles_for][:cached] }.inspect}, " \
+         "warmed #{rows.map { |row| row[:warmed][:cached] }.inspect}"
   end
 end
 
