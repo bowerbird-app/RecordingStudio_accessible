@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.6] - 2026-12-20
+
+### Changed
+- Share access and Edit access inside a host modal are one screen each. The dialog title is `Share access` or `Edit access`, and the recording name sits underneath as the subtitle. Flatpack's navigable modal back button, on the left of the header, returns to the Manage access people list. The full-width `Manage access` link and the second heading inside the form are gone. The full-page forms are unchanged.
+
+### Upgrade notes
+- No Accessible migration. Grants, roles, routes, and public helper signatures are unchanged.
+- A host modal whose frame id is `#{modal_id}-screen` now receives `flat_pack_modal_screen` for the add and edit forms, the same wrapper Manage access already uses. The screen title is the form title. `+ Access` and Edit use `data-fp-nav="push"` so the dialog's own back button appears. A copied add or edit form that still renders the in-frame heading and the `Manage access` back link should use that screen instead.
+- A turbo frame that is not a Flatpack screen id still renders the heading and the `Manage access` back link.
+
 ## [0.69.5] - 2026-12-20
 
 ### Changed

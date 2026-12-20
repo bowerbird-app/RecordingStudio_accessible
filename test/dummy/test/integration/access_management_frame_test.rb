@@ -33,6 +33,9 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_people_list_in_first_column(people_list_for(@editor.email))
     add = css_select("a").find { |node| node.text.include?("+ Access") }
     assert_nil add["data-turbo-frame"]
+    assert_nil add["data-fp-nav"]
+    edit = css_select("a").find { |node| node.text.squish == "Edit" }
+    assert_nil edit["data-fp-nav"]
   end
 
   test "a turbo frame request renders manage access without the page layout" do
@@ -60,8 +63,15 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert add, "expected + Access to stay registered"
     assert_equal :secondary, add.role
     assert_equal FRAME_ID, add.data[:turbo_frame]
+    assert_equal "push", add.data[:fp_nav]
+    add_link = css_select("turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a").find { |node| node.text.include?("+ Access") }
+    assert_equal "push", add_link["data-fp-nav"]
     edit = css_select("turbo-frame##{FRAME_ID} a").find { |node| node.text.squish == "Edit" }
     assert_equal FRAME_ID, edit["data-turbo-frame"]
+    assert_equal "push", edit["data-fp-nav"]
+    assert_select "turbo-frame##{FRAME_ID} [data-recording-studio-accessible-people-list]"
+    assert_select "turbo-frame##{FRAME_ID} img[onload*='flat-pack--navigable']"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
     refute_includes response.body, "data-recording-studio-default-layout"
     refute_includes response.body, "<html"
     refute_includes response.body, "flat-pack--modal"
@@ -87,15 +97,14 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     get "#{root_recording_accesses_path}/new", headers: frame_headers
 
     assert_response :success
-    assert_select "turbo-frame##{FRAME_ID} h1", text: "Share access"
-    assert_select "turbo-frame##{FRAME_ID} a", text: "Manage access"
+    assert_modal_access_form("Share access")
     refute_includes response.body, "<html"
 
     post root_recording_accesses_path, params: { access: { email: "", role: "view" } }, headers: frame_headers
 
     assert_response :unprocessable_entity
     assert_equal "text/html", response.media_type
-    assert_select "turbo-frame##{FRAME_ID} h1", text: "Share access"
+    assert_modal_access_form("Share access")
     assert_includes response.body, "User is required"
     refute_includes response.body, "<html"
 
@@ -106,13 +115,15 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     follow_redirect!(headers: frame_headers)
     assert_select "turbo-frame##{FRAME_ID}", text: /#{Regexp.escape(@new_user.email)}/
+    assert_select "turbo-frame##{FRAME_ID} [data-recording-studio-accessible-people-list]"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
     refute_includes response.body, "<html"
     assert_equal "view", direct_access_recording_for(@new_user).recordable.role
 
     access_recording = direct_access_recording_for(@new_user)
     get "#{root_recording_accesses_path}/#{access_recording.id}/edit", headers: frame_headers
 
-    assert_select "turbo-frame##{FRAME_ID} h1", text: "Edit access"
+    assert_modal_access_form("Edit access")
     refute_includes response.body, "<html"
 
     patch "#{root_recording_accesses_path}/#{access_recording.id}",
@@ -123,6 +134,8 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     follow_redirect!(headers: frame_headers)
     assert_equal "edit", direct_access_recording_for(@new_user).recordable.role
     assert_select "turbo-frame##{FRAME_ID}", text: /Edit/
+    assert_select "turbo-frame##{FRAME_ID} [data-recording-studio-accessible-people-list]"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
     refute_includes response.body, "<html"
 
     patch "#{root_recording_accesses_path}/#{access_recording.id}",
@@ -130,7 +143,7 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
           headers: frame_headers
 
     assert_response :unprocessable_entity
-    assert_select "turbo-frame##{FRAME_ID} h1", text: "Edit access"
+    assert_modal_access_form("Edit access")
     assert_includes response.body, "Role is invalid"
     refute_includes response.body, "<html"
 
@@ -277,6 +290,17 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_modal_access_form(title)
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen][data-title=?]", title
+    assert_select "turbo-frame##{FRAME_ID} h1", count: 0
+    assert_select "turbo-frame##{FRAME_ID}", text: /#{Regexp.escape(@root_recording.recordable.name)}/
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
+    assert_select "turbo-frame##{FRAME_ID} a[aria-label='Back']", count: 0
+    refute_includes css_select("turbo-frame##{FRAME_ID}").text, "Manage access"
+    refute_includes response.body, "chevron-left"
+    assert_select "turbo-frame##{FRAME_ID} img[onload*='flat-pack--navigable']"
+  end
 
   def frame_headers(stream: false)
     headers = { "Turbo-Frame" => FRAME_ID }

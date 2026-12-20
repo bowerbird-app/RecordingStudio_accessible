@@ -64,6 +64,16 @@ module RecordingStudioAccessible
       { data: { turbo_frame: access_frame_id } }
     end
 
+    # Share access and Edit access push onto the host modal stack so
+    # Flatpack's left back button can return to the people list.
+    def access_modal_push_navigation
+      navigation = access_frame_navigation
+      return navigation unless access_modal_id
+
+      navigation[:data] = navigation.fetch(:data).merge(fp_nav: "push")
+      navigation
+    end
+
     # One registration for `+ Access` and, when this recording has pending
     # requests, `Access requests` with the pending count on a danger badge.
     # The default layout draws the group. A navigable screen draws the same
@@ -74,7 +84,7 @@ module RecordingStudioAccessible
         access_management_t("manage.add"),
         new_recording_access_path_with_back_url(recording),
         role: :secondary,
-        data: frame_data
+        data: access_modal_push_navigation[:data]
       )
 
       pending_requests = @pending_access_requests_count.to_i
@@ -327,7 +337,7 @@ module RecordingStudioAccessible
         dropdown.menu_item(
           text: accessible_t("manage.edit"),
           href: edit_recording_access_path_with_back_url(recording, row[:id]),
-          **access_frame_navigation
+          **access_modal_push_navigation
         )
         dropdown.menu_item(
           text: accessible_t("manage.remove_access"),

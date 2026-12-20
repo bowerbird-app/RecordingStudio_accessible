@@ -1,4 +1,5 @@
 <% frame_request = access_management_frame_request? %>
+<% modal_id = access_modal_id if frame_request %>
 <% unless frame_request %>
   <% content_for :title, title %>
   <% content_for :subtitle, @recording_label %>
@@ -9,8 +10,15 @@
      ) %>
 <% end %>
 
-<%= access_management_frame do %>
-<% if frame_request %>
+<% form_body = capture do %>
+<% if modal_id %>
+  <div class="mb-6 grid gap-4">
+    <%= render "recording_studio_accessible/shared/frame_alerts" %>
+    <% if @recording_label.present? %>
+      <%= render FlatPack::Text::Component.new(text: @recording_label, style: :muted) %>
+    <% end %>
+  </div>
+<% elsif frame_request %>
   <div class="mb-6 grid gap-4">
     <%= render "recording_studio_accessible/shared/frame_alerts" %>
     <%= render "recording_studio_accessible/access_requests/heading",
@@ -113,4 +121,18 @@
   <%= form_content %>
 <% end %>
 </div>
+<% end %>
+
+<% if modal_id %>
+  <%= flat_pack_modal_screen(
+        modal_id: modal_id,
+        title: title
+      ) do %>
+    <%= render "recording_studio_accessible/recording_accesses/modal_navigation" %>
+    <%= form_body %>
+  <% end %>
+<% else %>
+  <%= access_management_frame do %>
+    <%= form_body %>
+  <% end %>
 <% end %>

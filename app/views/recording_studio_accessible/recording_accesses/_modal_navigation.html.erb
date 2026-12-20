@@ -1,0 +1,65 @@
+<%# Turbo Frame responses do not run script tags. A loaded image can still bind the modal stack. %>
+<% binder = <<~JS
+  (function () {
+    if (document.documentElement.dataset.recordingStudioAccessibleModalNav) return
+    document.documentElement.dataset.recordingStudioAccessibleModalNav = "true"
+
+    function navigableController(modal) {
+      var stimulus = window.Stimulus
+      if (!stimulus || typeof stimulus.getControllerForElementAndIdentifier !== "function") return null
+      return stimulus.getControllerForElementAndIdentifier(modal, "flat-pack--navigable")
+    }
+
+    function modalForFrame(frameId) {
+      var frame = document.getElementById(frameId)
+      if (!frame) return null
+      return frame.closest("[data-controller~='flat-pack--navigable']")
+    }
+
+    document.addEventListener("click", function (event) {
+      var target = event.target
+      if (target && target.nodeType === 3) target = target.parentElement
+      if (!target || typeof target.closest !== "function") return
+
+      var control = target.closest("[data-fp-nav='push']")
+      if (!control) return
+
+      var frameId = control.getAttribute("data-turbo-frame")
+      if (!frameId) return
+
+      var modal = modalForFrame(frameId)
+      if (!modal || modal.contains(control)) return
+
+      var url = control.getAttribute("href")
+      var controller = navigableController(modal)
+      if (controller && url && typeof controller.navigate === "function") {
+        event.preventDefault()
+        controller.navigate(url, "push")
+        return
+      }
+
+      var menu = control.closest("[data-flat-pack--button-dropdown-target='menu']")
+      if (menu) modal.appendChild(menu)
+    }, true)
+
+    document.addEventListener("turbo:frame-load", function (event) {
+      var frame = event.target
+      if (!frame || typeof frame.querySelector !== "function") return
+      if (!frame.querySelector("[data-recording-studio-accessible-people-list]")) return
+
+      var modal = frame.closest("[data-controller~='flat-pack--navigable']")
+      if (!modal) return
+
+      var controller = navigableController(modal)
+      if (!controller || !controller.stack || controller.stack.length === 0) return
+
+      controller.stack = []
+      controller.pendingAction = null
+      if (typeof controller.updateBackButton === "function") controller.updateBackButton()
+    })
+  })()
+JS
+%>
+<%= tag.img alt: "", width: 0, height: 0, aria: { hidden: true },
+      src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==",
+      onload: binder %>

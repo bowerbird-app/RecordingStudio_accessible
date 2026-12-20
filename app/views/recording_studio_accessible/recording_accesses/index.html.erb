@@ -42,7 +42,10 @@
         title: access_management_t("manage.title"),
         page_nav: true
       ) do %>
-    <%= body %>
+    <%= render "recording_studio_accessible/recording_accesses/modal_navigation" %>
+    <div data-recording-studio-accessible-people-list>
+      <%= body %>
+    </div>
   <% end %>
 <% else %>
   <%= access_management_frame do %>
