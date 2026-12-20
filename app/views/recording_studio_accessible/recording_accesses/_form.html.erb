@@ -124,26 +124,11 @@
 <% end %>
 
 <% if modal_id %>
+  <%= render "recording_studio_accessible/recording_accesses/modal_navigation" %>
   <%= flat_pack_modal_screen(
         modal_id: modal_id,
         title: title
-      ) do |screen| %>
-    <% screen.header_actions do %>
-      <% back_label = I18n.t("flatpack.modal.back") %>
-      <%= render FlatPack::Tooltip::Component.new(text: back_label) do %>
-        <%= render FlatPack::Button::Component.new(
-              text: back_label,
-              icon: "chevron-left",
-              icon_only: true,
-              round: true,
-              style: :default,
-              size: :md,
-              href: access_frame_people_href(@recording),
-              aria: { label: back_label },
-              data: { turbo_frame: access_frame_id }
-            ) %>
-      <% end %>
-    <% end %>
+      ) do %>
     <%= form_body %>
   <% end %>
 <% else %>

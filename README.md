@@ -531,7 +531,7 @@ this addon is loaded. Host applications should use
 
 No Accessible migration. Grants, roles, routes, and public helper signatures stay the same.
 
-When the host frame id is `#{modal_id}-screen`, Share access and Edit access render as `flat_pack_modal_screen`. The dialog title is `Share access` or `Edit access`. The recording name is the subtitle under that title. A round back control sits in the screen header beside Close and returns to the Manage access people list. The form no longer repeats the heading, and it no longer shows the full-width `Manage access` link. The full-page forms keep the round back arrow, the close button, and the page title.
+When the host frame id is `#{modal_id}-screen`, Share access and Edit access render as `flat_pack_modal_screen`. The dialog title is `Share access` or `Edit access`. The recording name is the subtitle under that title. `+ Access` and Edit use `data-fp-nav="push"`, so Flatpack's navigable modal back button on the left of the header returns to the Manage access people list. The form no longer repeats the heading, and it no longer shows the full-width `Manage access` link. The full-page forms keep the round back arrow, the close button, and the page title.
 
 A turbo frame that is not a Flatpack screen id still shows the heading and the `Manage access` back link. Access request screens are unchanged.
 
@@ -1874,9 +1874,10 @@ lists, role changes, remove, and invite are inside it. `+ Access` and
 `Access requests` are registered once and drawn in the screen's
 header-actions slot. The host dialog moves that slot next to close. Share
 access and Edit access use the same screen wrapper. The dialog title is
-the form title, the recording name is the subtitle, and a round back
-control in that header slot returns to the people list. Those links still
-set `data-turbo-frame` to the host frame id. Forms post back into the frame.
+the form title, the recording name is the subtitle, and `+ Access` and
+Edit use `data-fp-nav="push"` so Flatpack's left back button returns to
+the people list. Those links still set `data-turbo-frame` to the host
+frame id. Forms post back into the frame.
 A normal visit, with no `Turbo-Frame` header, is still the full page
 above, and the core layout still draws `+ Access`. A frame id that is
 not a Flatpack screen id stays a plain turbo frame. See the menu item

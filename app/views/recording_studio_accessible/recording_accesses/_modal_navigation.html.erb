@@ -1,0 +1,50 @@
+<%= javascript_tag nonce: true do %>
+  if (!document.documentElement.dataset.recordingStudioAccessibleModalNav) {
+    document.documentElement.dataset.recordingStudioAccessibleModalNav = "true"
+
+    // Row menus move to document.body, so a click never bubbles through the
+    // modal. Put that menu back inside the dialog before Flatpack handles
+    // data-fp-nav="push".
+    document.addEventListener("click", function (event) {
+      var target = event.target
+      if (target && target.nodeType === 3) target = target.parentElement
+      if (!target || typeof target.closest !== "function") return
+
+      var control = target.closest("[data-fp-nav='push']")
+      if (!control) return
+
+      var frameId = control.getAttribute("data-turbo-frame")
+      if (!frameId) return
+
+      var frame = document.getElementById(frameId)
+      if (!frame) return
+
+      var modal = frame.closest("[data-controller~='flat-pack--navigable']")
+      if (!modal || modal.contains(control)) return
+
+      var menu = control.closest("[data-flat-pack--button-dropdown-target='menu']")
+      if (menu) modal.appendChild(menu)
+    }, true)
+
+    // A successful save redirects to the people list without popping the
+    // modal stack. Clear that leftover history so the list has no back arrow.
+    document.addEventListener("turbo:frame-load", function (event) {
+      var frame = event.target
+      if (!frame || typeof frame.querySelector !== "function") return
+      if (!frame.querySelector("[data-recording-studio-accessible-people-list]")) return
+
+      var modal = frame.closest("[data-controller~='flat-pack--navigable']")
+      if (!modal) return
+
+      var stimulus = window.Stimulus
+      if (!stimulus || typeof stimulus.getControllerForElementAndIdentifier !== "function") return
+
+      var controller = stimulus.getControllerForElementAndIdentifier(modal, "flat-pack--navigable")
+      if (!controller || !controller.stack || controller.stack.length === 0) return
+
+      controller.stack = []
+      controller.pendingAction = null
+      if (typeof controller.updateBackButton === "function") controller.updateBackButton()
+    })
+  }
+<% end %>

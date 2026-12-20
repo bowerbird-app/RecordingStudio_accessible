@@ -33,6 +33,9 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_people_list_in_first_column(people_list_for(@editor.email))
     add = css_select("a").find { |node| node.text.include?("+ Access") }
     assert_nil add["data-turbo-frame"]
+    assert_nil add["data-fp-nav"]
+    edit = css_select("a").find { |node| node.text.squish == "Edit" }
+    assert_nil edit["data-fp-nav"]
   end
 
   test "a turbo frame request renders manage access without the page layout" do
@@ -60,8 +63,14 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert add, "expected + Access to stay registered"
     assert_equal :secondary, add.role
     assert_equal FRAME_ID, add.data[:turbo_frame]
+    assert_equal "push", add.data[:fp_nav]
+    add_link = css_select("turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a").find { |node| node.text.include?("+ Access") }
+    assert_equal "push", add_link["data-fp-nav"]
     edit = css_select("turbo-frame##{FRAME_ID} a").find { |node| node.text.squish == "Edit" }
     assert_equal FRAME_ID, edit["data-turbo-frame"]
+    assert_equal "push", edit["data-fp-nav"]
+    assert_select "turbo-frame##{FRAME_ID} [data-recording-studio-accessible-people-list]"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
     refute_includes response.body, "data-recording-studio-default-layout"
     refute_includes response.body, "<html"
     refute_includes response.body, "flat-pack--modal"
@@ -105,6 +114,8 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     follow_redirect!(headers: frame_headers)
     assert_select "turbo-frame##{FRAME_ID}", text: /#{Regexp.escape(@new_user.email)}/
+    assert_select "turbo-frame##{FRAME_ID} [data-recording-studio-accessible-people-list]"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
     refute_includes response.body, "<html"
     assert_equal "view", direct_access_recording_for(@new_user).recordable.role
 
@@ -122,6 +133,8 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     follow_redirect!(headers: frame_headers)
     assert_equal "edit", direct_access_recording_for(@new_user).recordable.role
     assert_select "turbo-frame##{FRAME_ID}", text: /Edit/
+    assert_select "turbo-frame##{FRAME_ID} [data-recording-studio-accessible-people-list]"
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
     refute_includes response.body, "<html"
 
     patch "#{root_recording_accesses_path}/#{access_recording.id}",
@@ -281,12 +294,10 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame##{FRAME_ID} [data-fp-screen][data-title=?]", title
     assert_select "turbo-frame##{FRAME_ID} h1", count: 0
     assert_select "turbo-frame##{FRAME_ID}", text: /#{Regexp.escape(@root_recording.recordable.name)}/
-    back = css_select("turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']").first
-    assert back, "expected a round back control beside close"
-    assert_includes back["class"].to_s, "rounded-[var(--button-round-border-radius)]"
-    assert_includes back["href"], root_recording_accesses_path
-    assert_equal FRAME_ID, back["data-turbo-frame"]
+    assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
+    assert_select "turbo-frame##{FRAME_ID} a[aria-label='Back']", count: 0
     refute_includes css_select("turbo-frame##{FRAME_ID}").text, "Manage access"
+    refute_includes response.body, "chevron-left"
   end
 
   def frame_headers(stream: false)
