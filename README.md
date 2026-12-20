@@ -527,6 +527,12 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.69.4
+
+No Accessible migration. Counts, grants, and public helper signatures stay the same.
+
+Manage access still registers `Access requests` with `register_page_nav` when that recording has a pending request. The count badge uses Flatpack `badge_style: :danger`. Hosts need Flatpack `>= 0.3.14`. No pin bump.
+
 #### Upgrading to 0.69.3
 
 No Accessible migration. Public method signatures are unchanged. Allow and deny stay the same.
@@ -1839,7 +1845,7 @@ menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 `+ Access` and `Access requests` are registered with `register_page_nav`.
 The Recording Studio default layout draws them as ghost buttons in one
 outlined ButtonGroup on the top right. `Access requests` is registered
-when that recording has a pending request. The count is a badge on that
+when that recording has a pending request. The count is a danger badge on that
 button, and the spoken phrase is `%{count} pending`. The layout uses
 `collapse: :menu` (768px, the `md` breakpoint), so the row shows on a
 wide screen and the menu shows below that. A host layout that replaces

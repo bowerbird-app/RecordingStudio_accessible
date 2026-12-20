@@ -767,6 +767,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert chip, "expected a pending count on Access requests"
     assert_equal count, chip.text.squish
     assert_equal "true", chip["aria-hidden"]
+    assert_includes chip["class"].to_s, "badge-danger-background-color"
+    refute_includes chip["class"].to_s, "badge-default-background-color"
     assert_includes link.at_css(".sr-only").text, "#{count} pending"
   end
 

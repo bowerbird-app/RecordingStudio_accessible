@@ -65,8 +65,9 @@ module RecordingStudioAccessible
     end
 
     # One registration for `+ Access` and, when this recording has pending
-    # requests, `Access requests` with the count on the badge. The default
-    # layout draws the group. A navigable screen draws the same registration.
+    # requests, `Access requests` with the pending count on a danger badge.
+    # The default layout draws the group. A navigable screen draws the same
+    # registration.
     def register_manage_access_page_nav(recording)
       frame_data = access_frame_navigation[:data]
       register_page_nav(
@@ -85,7 +86,8 @@ module RecordingStudioAccessible
         role: :secondary,
         data: frame_data,
         badge: pending_requests,
-        badge_label: access_management_t("requests.pending_count", count: pending_requests)
+        badge_label: access_management_t("requests.pending_count", count: pending_requests),
+        badge_style: :danger
       )
     end
 

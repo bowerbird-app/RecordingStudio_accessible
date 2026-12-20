@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.4] - 2026-12-20
+
+### Changed
+- Manage access registers `Access requests` with `badge_style: :danger`. The pending count uses Flatpack's danger badge, the same count chip as before.
+
+### Upgrade notes
+- No Accessible migration. Public method signatures, counts, and access decisions are unchanged.
+- Hosts that draw the registered manage-access group see a danger count on `Access requests` when that recording has a pending request. Flatpack `>= 0.3.14` already accepts `badge_style:`. No pin bump.
+
 ## [0.69.3] - 2026-12-19
 
 ### Changed
