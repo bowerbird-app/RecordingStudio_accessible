@@ -124,11 +124,11 @@
 <% end %>
 
 <% if modal_id %>
-  <%= render "recording_studio_accessible/recording_accesses/modal_navigation" %>
   <%= flat_pack_modal_screen(
         modal_id: modal_id,
         title: title
       ) do %>
+    <%= render "recording_studio_accessible/recording_accesses/modal_navigation" %>
     <%= form_body %>
   <% end %>
 <% else %>

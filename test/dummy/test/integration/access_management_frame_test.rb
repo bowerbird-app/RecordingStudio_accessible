@@ -70,6 +70,7 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_equal FRAME_ID, edit["data-turbo-frame"]
     assert_equal "push", edit["data-fp-nav"]
     assert_select "turbo-frame##{FRAME_ID} [data-recording-studio-accessible-people-list]"
+    assert_select "turbo-frame##{FRAME_ID} img[onload*='flat-pack--navigable']"
     assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
     refute_includes response.body, "data-recording-studio-default-layout"
     refute_includes response.body, "<html"
@@ -298,6 +299,7 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame##{FRAME_ID} a[aria-label='Back']", count: 0
     refute_includes css_select("turbo-frame##{FRAME_ID}").text, "Manage access"
     refute_includes response.body, "chevron-left"
+    assert_select "turbo-frame##{FRAME_ID} img[onload*='flat-pack--navigable']"
   end
 
   def frame_headers(stream: false)

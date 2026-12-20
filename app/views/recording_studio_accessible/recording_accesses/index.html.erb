@@ -37,12 +37,12 @@
 <% end %>
 
 <% if frame_request && (modal_id = access_modal_id) %>
-  <%= render "recording_studio_accessible/recording_accesses/modal_navigation" %>
   <%= flat_pack_modal_screen(
         modal_id: modal_id,
         title: access_management_t("manage.title"),
         page_nav: true
       ) do %>
+    <%= render "recording_studio_accessible/recording_accesses/modal_navigation" %>
     <div data-recording-studio-accessible-people-list>
       <%= body %>
     </div>
