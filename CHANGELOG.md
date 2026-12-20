@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.5] - 2026-12-20
+
+### Changed
+- Manage access shows one people list. Direct grants, pending invitations, and inherited people share that list. Direct rows still show only the role. Inherited rows still show the role and the source, for example "View · Accessible Demo Workspace". The page title and recording subtitle stay. The `+ Access` and `Access requests` buttons stay. The frame uses the same list.
+- The list no longer shows "People with direct access", "No one has direct access yet", "Other people with access", or "Access granted elsewhere". The section dividers above those headings are gone. When nobody has access, the list area stays blank.
+
+### Upgrade notes
+- No Accessible migration. Grants, roles, routes, and public helper signatures are unchanged. Who appears on the page is unchanged. Each row keeps its existing menu.
+- Combined order is direct grants, then pending invitations, then inherited people. That is the same order the two sections used.
+- `manage.direct_title`, `manage.empty_here`, `manage.inherited_title`, and `manage.inherited_subtitle` stay in the locale and the copy pack so an existing override does not error. The screen does not show them. A copied `recording_accesses/index` that still renders those headings should render one list instead.
+- A host that retitles manage access, such as the dummy Teams workspace, keeps its page title. The list heading from `manage.direct_title` is no longer shown.
+
 ## [0.69.4] - 2026-12-20
 
 ### Changed

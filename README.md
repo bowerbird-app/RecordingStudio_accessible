@@ -527,6 +527,14 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.69.5
+
+No Accessible migration. Grants, roles, routes, and public helper signatures stay the same. Who appears on Manage access stays the same. Each row keeps its existing menu.
+
+Manage access shows one people list: direct grants, then pending invitations, then inherited people. Direct rows still show only the role. Inherited rows still show the role and the source. The page title and recording subtitle stay. `+ Access` and `Access requests` stay. The frame uses the same list.
+
+The list no longer shows "People with direct access", "No one has direct access yet", "Other people with access", or "Access granted elsewhere". The section dividers above those headings are gone. When nobody has access, the list area stays blank. `manage.direct_title`, `manage.empty_here`, `manage.inherited_title`, and `manage.inherited_subtitle` stay in the copy pack so an older override does not error. The screen does not show them. A copied index that still renders those headings should render one list instead.
+
 #### Upgrading to 0.69.4
 
 No Accessible migration. Counts, grants, and public helper signatures stay the same.
@@ -549,7 +557,7 @@ A turbo-frame request still skips the layout and still registers the actions onc
 
 A copied manage-access index that still renders `header_actions` should register the actions instead. That partial is gone.
 
-The page title stays the layout title. A Flatpack divider sits above each section heading, in the same grid column as that heading and list. The direct section is "People with direct access" and has no subtitle. The inherited section is "Other people with access" with "Access granted elsewhere". When nobody has direct access, the muted line is "No one has direct access yet". `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the copy pack and are not shown. The frame uses the same divider, headings, and line.
+The page title stays the layout title. Direct grants, pending invitations, and inherited people share one list. Direct rows show only the role. Inherited rows show the role and the source. The list has no section heading, no empty-state line, and no section divider. When nobody has access, the list area stays blank. `manage.direct_title`, `manage.empty_here`, `manage.inherited_title`, `manage.inherited_subtitle`, `manage.empty_title`, `manage.empty_subtitle`, `manage.direct_subtitle`, and `manage.empty_from_parent` stay in the copy pack and are not shown. The frame uses the same list.
 
 #### Upgrading to 0.68.1
 
@@ -1826,21 +1834,20 @@ Manage access lists each person as a Flatpack list item: a photo or user
 icon in the leading slot, name as the title, role on the subtitle, and
 the access actions dropdown as the trailing control. The subtitle does
 not repeat the email. Pending, expired, actor type, and inherited source
-stay on that line. Pending invitations always use the icon. Each section sits in the first column of a Flatpack grid (`cols: 2`, one
-column below `md` and two from `md` up). The divider, the heading, and the
-list share that column, so the divider matches the list width at every
-breakpoint. The list is a card with the default border and no padding. The
-second column stays empty so the section stays about half the page on a
-wide screen. The page title stays the layout title. Each people section
-uses a smaller heading. A Flatpack divider sits above
-"People with direct access" and, when someone inherits access, above
-"Other people with access". The direct section has no subtitle. The
-inherited section keeps "Access granted elsewhere". When nobody is added
-directly, the line is "No one has direct access yet". There is no empty
-card and no extra button. The frame uses the same divider, headings, and
-line. Screenshots: `docs/screenshots/manage-access-index-390.png`
-(phone), `docs/screenshots/manage-access-index-390-actions.png` (actions
-menu open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
+stay on that line. Pending invitations always use the icon. Direct grants,
+pending invitations, and inherited people share one list, in that order.
+The list sits in the first column of a Flatpack grid (`cols: 2`, one
+column below `md` and two from `md` up). The list is a card with the
+default border and no padding. The second column stays empty so the list
+stays about half the page on a wide screen. The page title stays the
+layout title. Direct rows show only the role. Inherited rows keep the
+source on the subtitle, for example "View · Accessible Demo Workspace".
+There is no section heading, no empty-state line, and no section divider.
+When nobody has access, the list area stays blank. There is no empty
+card and no extra button. The frame uses the same list. Screenshots:
+`docs/screenshots/manage-access-index-390.png` (phone),
+`docs/screenshots/manage-access-index-390-actions.png` (actions menu
+open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 
 `+ Access` and `Access requests` are registered with `register_page_nav`.
 The Recording Studio default layout draws them as ghost buttons in one
@@ -2810,10 +2817,10 @@ The pack covers `manage.title`, `form.new_title`, `form.edit_title`,
 `manage.empty_title`, `manage.empty_subtitle`, `requests.list_title`, the default
 `manage.access_menu` label on `recording_studio_accessible_access_menu_item`,
 and the generated `recording_access_management_link` default. The screen
-shows `manage.direct_title` and `manage.empty_here`. It does not show
-`manage.direct_subtitle`, `manage.empty_from_parent`, `manage.empty_title`,
-or `manage.empty_subtitle`. Those keys stay so an older override does not
-error. Flashes, errors,
+shows `manage.title`. It does not show `manage.direct_title`,
+`manage.empty_here`, `manage.direct_subtitle`, `manage.empty_from_parent`,
+`manage.empty_title`, or `manage.empty_subtitle`. Those keys stay so an
+older override does not error. Flashes, errors,
 mail, invitation accept, role names, and `recordables.access.label` stay on
 the shared locale. Grants, roles, and authorization are unchanged.
 

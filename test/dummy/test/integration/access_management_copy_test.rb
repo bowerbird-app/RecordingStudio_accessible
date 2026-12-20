@@ -142,6 +142,8 @@ class AccessManagementCopyTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", text: "Teams"
+    refute_includes @response.body, "People on this team"
+    refute_includes @response.body, "People with direct access"
   end
 
   private
