@@ -184,12 +184,15 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     chip = requests_link.at_css(".fp-button__count")
     assert_equal "1", chip.text.squish
     assert_equal "true", chip["aria-hidden"]
+    assert_includes chip["class"].to_s, "badge-danger-background-color"
+    refute_includes chip["class"].to_s, "badge-default-background-color"
     assert_includes requests_link.at_css(".sr-only").text, "1 pending"
     assert_nil slot.css("a").find { |link| link.text.include?("+ Access") }.at_css(".fp-button__count")
     requests = request.env[FlatPack::PageNavRegistryHelper::REQUEST_KEY].items.find { |item| item.label == "Access requests" }
     assert requests, "expected Access requests to stay registered"
     assert_equal "1", requests.badge
     assert_equal "1 pending", requests.badge_label
+    assert_equal :danger, requests.badge_style
     assert_equal :secondary, requests.role
     assert_equal FRAME_ID, requests.data[:turbo_frame]
     assert_includes requests.href, recording_studio_accessible.recording_access_requests_path(@root_recording)
