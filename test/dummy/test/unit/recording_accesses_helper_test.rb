@@ -202,6 +202,18 @@ class RecordingAccessesHelperTest < Minitest::Test
     assert_includes subtitle, ViewContext.new.accessible_t("manage.expired")
   end
 
+  def test_people_with_access_rows_keeps_direct_grants_then_pending_invitations
+    invitation = Struct.new(:id, :email, :role, :expired).new(9, "pat@example.com", :view, false)
+    rows = ViewContext.new.people_with_access_rows(
+      [ { id: 1, actor_label: "Ada Lovelace", direct_role: :admin } ],
+      [ invitation ]
+    )
+
+    assert_equal [ :grant, :invitation ], rows.map { |row| row[:kind] }
+    assert_equal "Ada Lovelace", rows.first[:actor_label]
+    assert_equal "pat@example.com", rows.last[:email]
+  end
+
   def test_access_person_subtitle_includes_inherited_source_and_actor_type
     subtitle = ViewContext.new.access_person_subtitle(
       {

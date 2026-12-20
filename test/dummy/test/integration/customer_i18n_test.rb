@@ -43,7 +43,7 @@ class CustomerI18nTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_includes response.body, "Manage access"
     assert_includes response.body, "Pending invitation"
-    assert_includes response.body, "People with direct access"
+    refute_includes response.body, "People with direct access"
     assert_includes response.body, "+ Access"
 
     delivery = ActionMailer::Base.deliveries.last

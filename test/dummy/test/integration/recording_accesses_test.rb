@@ -48,7 +48,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes add_access["href"], recording_studio_accessible.new_recording_access_path(@root_recording)
     assert_includes @response.body, @admin.email
     assert_includes @response.body, "Integration Workspace"
-    assert_manage_access_section_heading("People with direct access")
+    refute_manage_access_section_copy
     refute_includes @response.body, "Access granted here"
     refute_includes @response.body, "No one has direct access yet"
     refute_includes @response.body, "No direct access yet"
@@ -132,19 +132,21 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes @response.body, "Client onboarding"
-    assert_manage_access_section_heading("People with direct access")
+    refute_manage_access_section_copy
     refute_includes @response.body, "Access granted here"
-    assert_manage_access_empty_line("No one has direct access yet")
+    refute_includes @response.body, "No one has direct access yet"
     refute_includes @response.body, "People below get access from"
     refute_includes @response.body, "No direct access yet"
-    assert_manage_access_section_heading("Other people with access")
-    assert_includes @response.body, "Access granted elsewhere"
+    refute_includes @response.body, "Other people with access"
+    refute_includes @response.body, "Access granted elsewhere"
     refute_includes @response.body, ">Actions<"
     assert_includes @response.body, 'aria-label="Access point actions"'
     assert_includes @response.body, "Manage access"
     inherited = people_access_row(@admin.email)
     assert_equal "li", inherited.name
-    assert_includes inherited.at_css(".fp-list-item-subtitle").text, "Integration Workspace"
+    inherited_subtitle = inherited.at_css(".fp-list-item-subtitle").text
+    assert_includes inherited_subtitle, "Admin"
+    assert_includes inherited_subtitle, "Integration Workspace"
 
     expected_folder_index_path = recording_studio_accessible.recording_accesses_path(@folder_recording, back_url: "/", anchor_url: "/")
     expected_manage_access_path = recording_studio_accessible.recording_accesses_path(
@@ -155,8 +157,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "href=\"#{CGI.escapeHTML(expected_manage_access_path)}\""
     inherited_list = people_list_for(@admin.email)
     assert_people_list_in_first_column(inherited_list)
-    assert_inherited_heading_outside_list_card(inherited_list)
-    assert_manage_access_empty_line("No one has direct access yet")
+    assert_includes inherited_list.text, @editor.email
+    assert_includes inherited_list.text, @viewer.email
 
     post recording_accesses_path, params: {
       access: {
@@ -168,7 +170,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_response :redirect
   end
 
-  test "manage access empty state without inherited rows is one line" do
+  test "manage access leaves the list blank when nobody has access" do
     workspace = Workspace.create!(name: "Launch plan")
     recording = create_root_recording(workspace)
     previous = RecordingStudioAccessible.configuration.access_management_authorizer
@@ -180,34 +182,40 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes @response.body, "Manage access"
     assert_includes @response.body, "Launch plan"
-    assert_manage_access_section_heading("People with direct access")
+    refute_manage_access_section_copy
     refute_includes @response.body, "Access granted here"
-    assert_manage_access_empty_line("No one has direct access yet")
+    refute_includes @response.body, "No one has direct access yet"
     refute_includes @response.body, "People below get access from"
     refute_includes @response.body, "Other people with access"
     refute_includes @response.body, "No direct access yet"
     assert_select "#other-people-with-access", count: 0
+    assert_select "ul.flat-pack-list-divided", count: 0
+    assert_select "h2", count: 0
   ensure
     RecordingStudioAccessible.configuration.access_management_authorizer = previous
   end
 
-  test "a frame request uses the same section hierarchy" do
+  test "a frame request uses the same combined people list" do
     sign_in @admin
 
     get recording_accesses_path, headers: { "Turbo-Frame" => "demo-access-editor-screen" }
 
     assert_response :success
     assert_select "turbo-frame#demo-access-editor-screen [data-fp-screen][data-title='Manage access']"
-    assert_manage_access_section_heading("People with direct access")
-    assert_manage_access_section_heading("Other people with access")
-    assert_manage_access_empty_line("No one has direct access yet")
+    refute_manage_access_section_copy
     refute_includes @response.body, "Access granted here"
     refute_includes @response.body, "People below get access from"
     refute_includes @response.body, "No direct access yet"
+    refute_includes @response.body, "No one has direct access yet"
+    refute_includes @response.body, "Other people with access"
+    refute_includes @response.body, "Access granted elsewhere"
+    people_list = people_list_for(@admin.email)
+    assert_includes people_list.text, @editor.email
+    assert_includes people_list.text, @viewer.email
     refute_includes @response.body, "<html"
   end
 
-  test "manage access wraps direct and inherited people lists in first-column cards" do
+  test "manage access lists direct and inherited people in one first-column card" do
     sign_in @admin
 
     direct_people = [
@@ -220,28 +228,33 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     get recording_accesses_path
 
     assert_response :success
-    assert_manage_access_section_heading("People with direct access")
+    refute_manage_access_section_copy
     refute_includes @response.body, "Access granted here"
     refute_includes @response.body, "No one has direct access yet"
     refute_includes @response.body, "No direct access yet"
 
-    direct_list = people_list_for(direct_people.first.email)
-    inherited_list = people_list_for(@admin.email)
-    refute_equal direct_list, inherited_list
+    people_list = people_list_for(direct_people.first.email)
+    assert_includes people_list.text, @admin.email
 
     direct_people.each do |person|
-      assert_includes direct_list.text, person.email
+      assert_includes people_list.text, person.email
+      subtitle = people_access_row(person.email).at_css(".fp-list-item-subtitle").text
+      assert_includes subtitle, "View"
+      refute_includes subtitle, "Integration Workspace"
     end
-    assert_equal 3, direct_list.css("li[role='listitem']").size
 
     [ @admin, @editor, @viewer ].each do |person|
-      assert_includes inherited_list.text, person.email
+      assert_includes people_list.text, person.email
+      assert_includes people_access_row(person.email).at_css(".fp-list-item-subtitle").text, "Integration Workspace"
     end
-    assert_operator inherited_list.css("li[role='listitem']").size, :>=, 2
 
-    assert_people_list_in_first_column(direct_list)
-    assert_people_list_in_first_column(inherited_list)
-    assert_inherited_heading_outside_list_card(inherited_list)
+    emails = people_list.css("li[role='listitem'] .fp-list-item-title").map { |title| title.text.squish }
+    direct_people.each do |person|
+      assert_operator emails.index(person.email), :<, emails.index(@admin.email)
+    end
+    assert_equal 6, people_list.css("li[role='listitem']").size
+
+    assert_people_list_in_first_column(people_list)
   end
 
   test "recording access page anchor falls back to back_url when anchor_url is missing" do
@@ -829,8 +842,8 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
 
     column = manage_access_section_column(card)
     assert_equal [ column ], column.parent.element_children.to_a
-    assert column.at_css("[role='separator']"), "expected the divider in the same column as the list"
-    assert column.at_css("h2"), "expected the heading in the same column as the list"
+    assert_nil column.at_css("[role='separator']"), "expected no section divider beside the list"
+    assert_nil column.at_css("h2"), "expected no section heading beside the list"
   end
 
   def manage_access_section_column(node)
@@ -843,33 +856,12 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     column
   end
 
-  def assert_inherited_heading_outside_list_card(list)
-    heading = Nokogiri::HTML(@response.body).at_css("#other-people-with-access")
-    assert heading, "expected the other-people heading"
-    card = list.ancestors.find { |node| node["class"].to_s.split.include?("fp-card") }
-    refute_includes heading.ancestors, card
-  end
-
-  def assert_manage_access_section_heading(title)
-    heading = Nokogiri::HTML(@response.body).css("h2").find { |node| node.text.squish == title }
-    assert heading, "expected an h2 for #{title}"
-    assert_includes heading["class"].to_s.split, "fp-heading--xl"
-    page_title = Nokogiri::HTML(@response.body).at_css("h1")
-    refute_includes page_title["class"].to_s.split, "fp-heading--xl" if page_title
-    column = manage_access_section_column(heading)
-    rule = column.at_css("[role='separator']")
-    assert rule, "expected a divider in the same column as #{title}"
-    assert_equal title, rule.xpath("following::h2").first.text.squish
-  end
-
-  def assert_manage_access_empty_line(text)
-    line = Nokogiri::HTML(@response.body).css("p").find { |node| node.text.squish == text }
-    assert line, "expected the empty line #{text}"
-    assert_includes line["class"].to_s, "fp-type-body"
-    assert_includes line["class"].to_s, "text-[var(--surface-muted-content-color)]"
-    refute line.ancestors.any? { |node| node["class"].to_s.split.include?("fp-card") }
-    assert_nil line.at_css("a, button")
-    column = manage_access_section_column(line)
-    assert column.at_css("[role='separator']"), "expected the divider in the same column as the empty line"
+  def refute_manage_access_section_copy
+    refute_includes @response.body, "People with direct access"
+    refute_includes @response.body, "people-with-direct-access"
+    refute_includes @response.body, "Other people with access"
+    refute_includes @response.body, "other-people-with-access"
+    refute_includes @response.body, "Access granted elsewhere"
+    refute_includes @response.body, "No one has direct access yet"
   end
 end
