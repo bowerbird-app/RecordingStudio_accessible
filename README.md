@@ -527,13 +527,19 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
-#### Upgrading to 0.69.4
+#### Upgrading to 0.69.5
 
 No Accessible migration. Grants, roles, routes, and public helper signatures stay the same. Who appears on Manage access stays the same. Each row keeps its existing menu.
 
 Manage access shows one people list: direct grants, then pending invitations, then inherited people. Direct rows still show only the role. Inherited rows still show the role and the source. The page title and recording subtitle stay. `+ Access` and `Access requests` stay. The frame uses the same list.
 
 The list no longer shows "People with direct access", "No one has direct access yet", "Other people with access", or "Access granted elsewhere". The section dividers above those headings are gone. When nobody has access, the list area stays blank. `manage.direct_title`, `manage.empty_here`, `manage.inherited_title`, and `manage.inherited_subtitle` stay in the copy pack so an older override does not error. The screen does not show them. A copied index that still renders those headings should render one list instead.
+
+#### Upgrading to 0.69.4
+
+No Accessible migration. Counts, grants, and public helper signatures stay the same.
+
+Manage access still registers `Access requests` with `register_page_nav` when that recording has a pending request. The count badge uses Flatpack `badge_style: :danger`. Hosts need Flatpack `>= 0.3.14`. No pin bump.
 
 #### Upgrading to 0.69.3
 
@@ -1846,7 +1852,7 @@ open), and `docs/screenshots/manage-access-index-1280.png` (desktop).
 `+ Access` and `Access requests` are registered with `register_page_nav`.
 The Recording Studio default layout draws them as ghost buttons in one
 outlined ButtonGroup on the top right. `Access requests` is registered
-when that recording has a pending request. The count is a badge on that
+when that recording has a pending request. The count is a danger badge on that
 button, and the spoken phrase is `%{count} pending`. The layout uses
 `collapse: :menu` (768px, the `md` breakpoint), so the row shows on a
 wide screen and the menu shows below that. A host layout that replaces
