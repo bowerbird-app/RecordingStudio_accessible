@@ -2,8 +2,6 @@
 
 module RecordingStudioAccessible
   class ActorAccessPointsController < ApplicationController
-    include RecordingStudioAccessible::NavigationUrlSafety
-
     ACTOR_TYPE_PATTERN = /\A[A-Z][A-Za-z0-9_:]{0,120}\z/
     UUID_PATTERN = /\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i
 
@@ -12,8 +10,6 @@ module RecordingStudioAccessible
     before_action :load_actor!
     before_action :authorize_actor_access_points!
     before_action :load_access_rows
-
-    helper_method :actor_access_points_anchor_url
 
     def index; end
 
@@ -85,16 +81,6 @@ module RecordingStudioAccessible
     end
 
     def current_actor = RecordingStudioAccessible.configuration.current_actor_for(controller: self)
-
-    def unauthorized_mounted_page_redirect_path
-      (main_app.root_path if respond_to?(:main_app) && main_app.respond_to?(:root_path)) || "/"
-    end
-
-    def actor_access_points_anchor_url
-      back_url = safe_local_navigation_url(params[:back_url], fallback: unauthorized_mounted_page_redirect_path)
-
-      safe_local_navigation_url(params[:anchor_url], fallback: back_url)
-    end
 
     def permitted_actor_type_for(actor_type)
       return unless valid_actor_type_param?(actor_type)

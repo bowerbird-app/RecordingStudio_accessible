@@ -251,9 +251,9 @@ class RecordingAccessesHelperTest < Minitest::Test
     recording = Struct.new(:id, :to_param).new(42, "42")
     view_context = ViewContext.new
     view_context.params = { back_url: "/users/7" }
-    expected_index_path = "/recordings/42/accesses?anchor_url=%2Fusers%2F7&back_url=%2Fusers%2F7"
-    expected_edit_path = "/recordings/42/accesses/7/edit?anchor_url=%2Fusers%2F7&back_url=#{CGI.escape(expected_index_path)}"
-    expected_delete_path = "/recordings/42/accesses/7?anchor_url=%2Fusers%2F7&back_url=%2Fusers%2F7"
+    expected_index_path = "/recordings/42/accesses?back_url=%2Fusers%2F7"
+    expected_edit_path = "/recordings/42/accesses/7/edit?back_url=#{CGI.escape(expected_index_path)}"
+    expected_delete_path = "/recordings/42/accesses/7?back_url=%2Fusers%2F7"
     expected_edit_href = CGI.escapeHTML(expected_edit_path)
     expected_delete_action = CGI.escapeHTML(expected_delete_path)
 
@@ -275,8 +275,8 @@ class RecordingAccessesHelperTest < Minitest::Test
     source_recording = Struct.new(:id, :to_param).new(11, "11")
     view_context = ViewContext.new
     view_context.params = { back_url: "/users/7" }
-    expected_index_path = "/recordings/42/accesses?anchor_url=%2Fusers%2F7&back_url=%2Fusers%2F7"
-    expected_manage_path = "/recordings/11/accesses?anchor_url=%2Fusers%2F7&back_url=#{CGI.escape(expected_index_path)}"
+    expected_index_path = "/recordings/42/accesses?back_url=%2Fusers%2F7"
+    expected_manage_path = "/recordings/11/accesses?back_url=#{CGI.escape(expected_index_path)}"
 
     html = view_context.inherited_access_actions_cell(recording, source_recording: source_recording)
 
@@ -287,19 +287,15 @@ class RecordingAccessesHelperTest < Minitest::Test
 
   def test_new_recording_access_path_with_back_url_escapes_nested_back_url_once
     recording = Struct.new(:id, :to_param).new(42, "42")
-    expected_index_path = "/recordings/42/accesses?anchor_url=%2F&back_url=%2F"
+    expected_index_path = "/recordings/42/accesses?back_url=%2F"
 
     path = ViewContext.new.new_recording_access_path_with_back_url(recording)
 
-    assert_equal "/recordings/42/accesses/new?anchor_url=%2F&back_url=#{CGI.escape(expected_index_path)}", path
+    assert_equal "/recordings/42/accesses/new?back_url=#{CGI.escape(expected_index_path)}", path
   end
 
   def test_recording_access_index_back_url_falls_back_without_host_root_path
     assert_equal "/", ViewContextWithoutRoot.new.recording_access_index_back_url
-  end
-
-  def test_recording_access_anchor_url_falls_back_without_host_root_path
-    assert_equal "/", ViewContextWithoutRoot.new.recording_access_anchor_url
   end
 
   def test_recording_access_index_back_url_prefers_explicit_param_without_host_root_path
@@ -316,27 +312,16 @@ class RecordingAccessesHelperTest < Minitest::Test
     assert_equal "/", view_context.recording_access_index_back_url
   end
 
-  def test_recording_access_anchor_url_rejects_unsafe_urls_and_falls_back_to_local_back_url
-    view_context = ViewContext.new
-    view_context.params = { back_url: "/users/7", anchor_url: "//evil.example/access" }
-
-    assert_equal "/users/7", view_context.recording_access_anchor_url
-
-    view_context.params = { back_url: "/users/7", anchor_url: "javascript:alert(1)" }
-
-    assert_equal "/users/7", view_context.recording_access_anchor_url
-  end
-
   def test_recording_access_navigation_paths_do_not_preserve_unsafe_back_urls
     recording = Struct.new(:id, :to_param).new(42, "42")
     view_context = ViewContext.new
-    view_context.params = { back_url: "https://evil.example/access", anchor_url: "/#workspace-access" }
+    view_context.params = { back_url: "https://evil.example/access" }
 
     path = view_context.new_recording_access_path_with_back_url(recording)
 
-    assert_includes path, "anchor_url=%2F%23workspace-access"
     assert_includes path, "back_url="
     refute_includes path, "evil.example"
+    refute_includes path, "anchor_url="
   end
 
   def test_access_role_options_use_the_recording_context
@@ -359,16 +344,5 @@ class RecordingAccessesHelperTest < Minitest::Test
       { label: "Edit", value: "edit", icon: "pencil" },
       { label: "Admin", value: "admin", icon: "shield-check" }
     ], ViewContext.new.access_role_options(nil)
-  end
-
-  def test_recording_access_anchor_url_rejects_backslashes_and_control_characters
-    view_context = ViewContext.new
-    view_context.params = { back_url: "/users/7", anchor_url: "/safe\\evil" }
-
-    assert_equal "/users/7", view_context.recording_access_anchor_url
-
-    view_context.params = { back_url: "/users/7", anchor_url: "/safe\npath" }
-
-    assert_equal "/users/7", view_context.recording_access_anchor_url
   end
 end

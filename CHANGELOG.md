@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.7] - 2026-12-21
+
+### Changed
+- Manage access, Share access, Edit access, Access requests, an access request, and actor access points no longer show the top-nav close button. The round back arrow stays. Modal and frame navigation is unchanged.
+
+### Upgrade notes
+- No Accessible migration. Grants, roles, and routes are unchanged.
+- Full-page access screens no longer pass `anchor_href` to `flat_pack_page_nav`. `anchor_url` is no longer read or forwarded. Hosts that linked with `anchor_url` can drop that query param. `back_url` still travels with manage-access links and redirects.
+- `recording_access_anchor_url` and `actor_access_points_anchor_url` are gone. A copied view that still calls them should drop the close href.
+
 ## [0.69.6] - 2026-12-20
 
 ### Changed

@@ -24,7 +24,7 @@ class WorkspaceBootstrapTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "Fresh Studio"
     assert RecordingStudioAccessible.authorized?(actor: @owner, recording: root, role: :admin)
 
-    get recording_studio_accessible.recording_accesses_path(root, back_url: "/", anchor_url: "/")
+    get recording_studio_accessible.recording_accesses_path(root, back_url: "/")
     assert_response :success
     assert_includes @response.body, "Manage access"
     assert_includes @response.body, @owner.email

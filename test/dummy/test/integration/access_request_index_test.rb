@@ -27,6 +27,8 @@ class AccessRequestIndexTest < ActionDispatch::IntegrationTest
 
     get recording_requests_path
     assert_response :success
+    assert_select "nav.flat-pack-page-nav [aria-label='Go back']"
+    assert_select "nav.flat-pack-page-nav [aria-label='Close']", count: 0
     assert_match @person.email, response.body
     refute_match @second_person.email, response.body
     assert_select "turbo-frame#access_requests_index"

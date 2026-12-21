@@ -73,12 +73,8 @@ module RecordingStudioAccessible
     end
 
     def recording_access_navigation_params
-      back_url = safe_local_navigation_url(params[:back_url], fallback: host_root_path)
-      anchor_url = safe_local_navigation_url(params[:anchor_url], fallback: back_url)
-
       {
-        back_url: back_url,
-        anchor_url: anchor_url
+        back_url: safe_local_navigation_url(params[:back_url], fallback: host_root_path)
       }
     end
 

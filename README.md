@@ -527,6 +527,12 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.69.7
+
+No Accessible migration. Grants, roles, and routes stay the same.
+
+Manage access, Share access, Edit access, Access requests, an access request, and actor access points keep the round back arrow. The top-nav close button is gone. Modal and frame navigation stay the same. `anchor_url` is no longer read or forwarded. `back_url` still travels with manage-access links and redirects. `recording_access_anchor_url` and `actor_access_points_anchor_url` are gone.
+
 #### Upgrading to 0.69.6
 
 No Accessible migration. Grants, roles, routes, and public helper signatures stay the same.
