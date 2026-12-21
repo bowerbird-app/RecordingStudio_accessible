@@ -46,13 +46,14 @@ class ActorAccessPointsTest < ActionDispatch::IntegrationTest
     get actor_access_points_path, params: {
       actor_type: "User",
       actor_id: @actor.id,
-      back_url: "/users/#{@actor.id}",
-      anchor_url: "/#workspace-access"
+      back_url: "/users/#{@actor.id}"
     }
 
     assert_response :success
     assert_match %r{<html[^>]*data-theme="rounded"}, @response.body
     assert_includes @response.body, 'aria-label="Page navigation"'
+    assert_select "nav.flat-pack-page-nav [aria-label='Go back']"
+    assert_select "nav.flat-pack-page-nav [aria-label='Close']", count: 0
     assert_includes @response.body, "#{@actor.email} access points"
     assert_includes @response.body, "Workspace: #{@workspace.name}"
     assert_includes @response.body, "<table"
@@ -65,7 +66,6 @@ class ActorAccessPointsTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "Edit"
     refute_includes @response.body, "No access recordings"
     refute_includes @response.body, "Other folder"
-    assert_includes @response.body, 'href="/#workspace-access"'
   end
 
   test "actor access points empty-state copy resolves to literal English" do
@@ -80,19 +80,19 @@ class ActorAccessPointsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "actor access points page rejects unsafe anchor_url" do
+  test "actor access points page omits the close button" do
     sign_in @admin
 
     get actor_access_points_path, params: {
       actor_type: "User",
       actor_id: @actor.id,
-      back_url: "/users/#{@actor.id}",
-      anchor_url: "//evil.example/access"
+      back_url: "/users/#{@actor.id}"
     }
 
     assert_response :success
-    assert_select "a[aria-label=Close][href=?]", "/users/#{@actor.id}"
-    refute_match(/href="[^"]*evil\.example/i, @response.body)
+    assert_select "nav.flat-pack-page-nav [aria-label='Go back']"
+    assert_select "nav.flat-pack-page-nav [aria-label='Close']", count: 0
+    refute_includes @response.body, "anchor_url="
   end
 
   test "configured access actor types constrain actor access point lookup" do

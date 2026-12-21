@@ -120,8 +120,7 @@ class ApplicationController < ActionController::Base
       workspace_id: workspace.id,
       actor_type: current_user.class.base_class.name,
       actor_id: current_user.id,
-      back_url: anchor,
-      anchor_url: anchor
+      back_url: anchor
     )
   end
 end

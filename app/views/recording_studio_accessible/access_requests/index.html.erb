@@ -2,8 +2,7 @@
 <% if @recording && !host_frame %>
   <% flat_pack_page_nav(
        round: true,
-       style: :default,
-       anchor_href: recording_accesses_path(@recording)
+       style: :default
      ) %>
 <% end %>
 <%= access_host_frame do %>

@@ -148,11 +148,10 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes inherited_subtitle, "Admin"
     assert_includes inherited_subtitle, "Integration Workspace"
 
-    expected_folder_index_path = recording_studio_accessible.recording_accesses_path(@folder_recording, back_url: "/", anchor_url: "/")
+    expected_folder_index_path = recording_studio_accessible.recording_accesses_path(@folder_recording, back_url: "/")
     expected_manage_access_path = recording_studio_accessible.recording_accesses_path(
       @root_recording,
-      back_url: expected_folder_index_path,
-      anchor_url: "/"
+      back_url: expected_folder_index_path
     )
     assert_includes @response.body, "href=\"#{CGI.escapeHTML(expected_manage_access_path)}\""
     inherited_list = people_list_for(@admin.email)
@@ -257,43 +256,29 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_people_list_in_first_column(people_list)
   end
 
-  test "recording access page anchor falls back to back_url when anchor_url is missing" do
+  test "recording access page keeps the back button and omits the close button" do
     sign_in @admin
 
     get recording_accesses_path, params: { back_url: "/users/#{@admin.id}" }, headers: { "Referer" => "/users/#{@viewer.id}" }
 
     assert_response :success
-    assert_includes @response.body, "href=\"/users/#{@admin.id}\""
-    refute_includes @response.body, "href=\"/users/#{@viewer.id}\""
-  end
-
-  test "recording access page anchor prefers anchor_url param" do
-    sign_in @admin
-
-    get recording_accesses_path, params: {
-      back_url: "/users/#{@admin.id}",
-      anchor_url: "/#workspace-access"
-    }
-
-    assert_response :success
-    assert_includes @response.body, 'aria-label="Close"'
-    assert_includes @response.body, 'href="/#workspace-access"'
-    refute_includes @response.body, "href=\"/users/#{@admin.id}\""
+    assert_includes @response.body, 'aria-label="Page navigation"'
+    assert_select "nav.flat-pack-page-nav [aria-label='Go back']"
+    assert_select "nav.flat-pack-page-nav [aria-label='Close']", count: 0
+    refute_includes @response.body, "anchor_url="
   end
 
   test "recording access page rejects unsafe navigation params" do
     sign_in @admin
 
     get recording_accesses_path, params: {
-      back_url: "https://evil.example/users/#{@admin.id}",
-      anchor_url: "javascript:alert(1)"
+      back_url: "https://evil.example/users/#{@admin.id}"
     }
 
     assert_response :success
-    assert_includes @response.body, 'aria-label="Close"'
-    assert_includes @response.body, 'href="/"'
+    assert_select "nav.flat-pack-page-nav [aria-label='Go back']"
+    assert_select "nav.flat-pack-page-nav [aria-label='Close']", count: 0
     refute_match(/href="[^"]*evil\.example/i, @response.body)
-    refute_match(/href="javascript:/i, @response.body)
   end
 
   test "manage access badges only this recording's pending access requests" do
@@ -357,18 +342,18 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "data-collapse-at=\"768\""
   end
 
-  test "recording access page add access links preserve stable back_url and anchor_url" do
+  test "recording access page add access links preserve stable back_url" do
     sign_in @admin
 
     origin = "/#workspace-access"
 
-    get root_recording_accesses_path, params: { back_url: origin, anchor_url: origin }
+    get root_recording_accesses_path, params: { back_url: origin }
 
     assert_response :success
 
     assert_includes @response.body, %Q(href="#{recording_studio_accessible.new_recording_access_path(@root_recording)})
-    assert_includes @response.body, "back_url=#{CGI.escape(recording_studio_accessible.recording_accesses_path(@root_recording, back_url: origin, anchor_url: origin))}"
-    assert_includes @response.body, "anchor_url=#{CGI.escape(origin)}"
+    assert_includes @response.body, "back_url=#{CGI.escape(recording_studio_accessible.recording_accesses_path(@root_recording, back_url: origin))}"
+    refute_includes @response.body, "anchor_url="
   end
 
   test "admin can view the new access page" do
@@ -397,20 +382,19 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     refute_includes @response.body, "<h2>Recording</h2>"
   end
 
-  test "new access page anchor uses anchor_url param" do
+  test "new access page keeps the back button and omits the close button" do
     sign_in @admin
 
     back_url = "#{root_recording_accesses_path}?back_url=/"
-    anchor_url = "/#workspace-access"
 
     get "#{root_recording_accesses_path}/new", params: {
-      back_url: back_url,
-      anchor_url: anchor_url
+      back_url: back_url
     }, headers: { "Referer" => "#{root_recording_accesses_path}/new" }
 
     assert_response :success
-    assert_includes @response.body, 'aria-label="Close"'
-    assert_includes @response.body, "href=\"#{anchor_url}\""
+    assert_select "nav.flat-pack-page-nav [aria-label='Go back']"
+    assert_select "nav.flat-pack-page-nav [aria-label='Close']", count: 0
+    refute_includes @response.body, "anchor_url="
   end
 
   test "admin can view the edit access page" do
@@ -722,8 +706,7 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_redirected_to recording_studio_accessible.recording_accesses_path(
       @root_recording,
-      back_url: "/",
-      anchor_url: "/"
+      back_url: "/"
     )
     refute_includes @response.location, "evil.example"
     assert_nil User.find_by(email: "external-resolution@example.com")

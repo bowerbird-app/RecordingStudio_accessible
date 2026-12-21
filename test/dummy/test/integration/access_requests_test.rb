@@ -182,12 +182,16 @@ class AccessRequestsTest < ActionDispatch::IntegrationTest
 
     get requests_path
     assert_response :success
+    assert_select "nav.flat-pack-page-nav [aria-label='Go back']"
+    assert_select "nav.flat-pack-page-nav [aria-label='Close']", count: 0
     assert_match @person.email, response.body
     assert_match "Pending", response.body
     assert_access_request_table
 
     get request_show_path(request_recording)
     requested_on = "Requested #{I18n.l(request_recording.created_at.to_date, format: :long)}"
+    assert_select "nav.flat-pack-page-nav [aria-label='Go back']"
+    assert_select "nav.flat-pack-page-nav [aria-label='Close']", count: 0
     assert_match "#{@person.email} requested access to #{@workspace.name}", response.body
     assert_select "[data-access-request-step=show] blockquote", text: "I edit"
     assert_equal 1, response.body.scan("I edit").size

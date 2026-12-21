@@ -2,8 +2,7 @@
 <% content_for :subtitle, accessible_t("actor_access_points.workspace", name: @workspace.name) %>
 <% flat_pack_page_nav(
      round: true,
-     style: :default,
-     anchor_href: actor_access_points_anchor_url
+     style: :default
    ) %>
 
 <% if @access_rows.any? %>
