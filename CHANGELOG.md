@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.70.0] - 2026-12-22
+
+### Fixed
+- `recording_studio_accessible_avatars` and the `recording_studio_accessible_access_menu_item` badge now list the same actor types as the manage-access people list. By default that is `User`. Non-User grants still authorize.
+
+### Added
+- `RecordingStudioAccessible.actors_with_access`, `RecordingStudioAccessible::AccessGrantList.rows_for`, and `RecordingStudioAccessible.access_recordings_for` accept optional `actor_types:`. `nil` keeps every actor type. A string, symbol, class, or array keeps those types. `[]` returns no rows.
+
+### Upgrade notes
+- No Accessible migration. `authorized?`, `role_for`, `roles_for`, and last-admin protection are unchanged. Non-User actors still authorize and still count as admins.
+- Avatar groups and the Access menu badge now follow `config.access_management_listed_actor_types`, the same list as manage access and `recording_studio_accessible_viewer_avatars`. Default `["User"]` hides other types from those helpers. Set the config to include more types, or leave it blank to list every type.
+- Query callers that omit `actor_types:` still receive every actor type. Pass `actor_types:` only when a list should hide some types.
+
 ## [0.69.8] - 2026-12-22
 
 ### Changed

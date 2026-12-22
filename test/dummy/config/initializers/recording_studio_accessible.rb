@@ -37,16 +37,22 @@ RecordingStudioAccessible.configure do |config|
   end
 
   config.avatar_resolver = lambda do |access_holder|
-    next unless access_holder.is_a?(User)
+    case access_holder
+    when User
+      email = access_holder.email.to_s.strip
+      next if email.blank?
 
-    email = access_holder.email.to_s.strip
-    next if email.blank?
+      {
+        name: email.split("@").first.tr("._-", " ").squish.titleize,
+        alt: email,
+        href: "/users/#{access_holder.id}"
+      }
+    when Workspace
+      name = access_holder.name.to_s.strip
+      next if name.blank?
 
-    {
-      name: email.split("@").first.tr("._-", " ").squish.titleize,
-      alt: email,
-      href: "/users/#{access_holder.id}"
-    }
+      { name: name, alt: name }
+    end
   end
 
   config.access_invitation_sign_in_url_resolver = lambda do |controller:, token:, **|

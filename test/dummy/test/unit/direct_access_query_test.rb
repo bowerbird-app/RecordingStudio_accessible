@@ -43,6 +43,10 @@ class DirectAccessQueryTest < Minitest::Test
     def includes(*)
       self
     end
+
+    def preload(*)
+      self
+    end
   end
 
   def test_access_recordings_for_filters_to_active_access_children
@@ -55,6 +59,34 @@ class DirectAccessQueryTest < Minitest::Test
     assert_equal 1, relation.kept_calls
     assert_includes relation.wheres, [{ parent_recording_id: 123 }]
     assert_includes relation.wheres, [{ recordable_type: "RecordingStudio::Access" }]
+    assert_empty relation.joins_sql
+  end
+
+  def test_access_recordings_for_filters_actor_types_in_sql
+    relation = RelationSpy.new
+
+    RecordingStudio::Recording.stub(:unscoped, relation) do
+      assert_same relation,
+                  RecordingStudioAccessible::DirectAccessQuery.access_recordings_for(
+                    Recording.new(123), actor_types: ["User"]
+                  )
+    end
+
+    assert_equal [RecordingStudioAccessible::DirectAccessQuery::ACCESS_JOIN_SQL], relation.joins_sql
+    assert_includes relation.wheres, [{ recording_studio_accesses: { actor_type: ["User"] } }]
+  end
+
+  def test_access_recordings_for_returns_none_when_actor_types_are_empty
+    none_scope = Object.new
+
+    RecordingStudio::Recording.stub(:unscoped, RelationSpy.new) do
+      RecordingStudio::Recording.stub(:none, none_scope) do
+        assert_same none_scope,
+                    RecordingStudioAccessible::DirectAccessQuery.access_recordings_for(
+                      Recording.new(123), actor_types: []
+                    )
+      end
+    end
   end
 
   def test_access_recordings_for_actor_returns_none_without_actor

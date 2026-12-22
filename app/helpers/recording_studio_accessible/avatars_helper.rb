@@ -90,7 +90,8 @@ module RecordingStudioAccessible
       access_recordings = recording_studio_accessible_ordered_grants(access_recordings)
 
       access_recordings.filter_map do |access_recording|
-        access_recording.recordable&.actor
+        actor = access_recording.recordable&.actor
+        actor if listed_access_holder?(actor)
       end
     end
 
@@ -189,10 +190,12 @@ module RecordingStudioAccessible
 
     def recording_studio_accessible_viewer_avatar_items(recording, scope: :direct)
       recording_studio_accessible_access_holders(recording, scope: scope).filter_map do |access_holder|
-        next unless RecordingStudioAccessible.configuration.listed_access_management_actor?(access_holder)
-
         RecordingStudioAccessible.configuration.avatar_for(access_holder)
       end
+    end
+
+    def listed_access_holder?(actor)
+      actor && RecordingStudioAccessible.configuration.listed_access_management_actor?(actor)
     end
 
     def recording_studio_accessible_viewer_avatar_group(avatar_items, size:, max:, overlap:)

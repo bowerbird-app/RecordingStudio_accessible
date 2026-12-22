@@ -163,6 +163,54 @@ class ActorsWithAccessTest < ActiveSupport::TestCase
     assert RecordingStudioAccessible::LastAdminGuard.administered?(@page)
   end
 
+  test "actor_types nil keeps every actor type and a User filter drops the rest" do
+    unfiltered = RecordingStudioAccessible.actors_with_access(recording: @page)
+    users_only = RecordingStudioAccessible.actors_with_access(recording: @page, actor_types: ["User"])
+    users_and_workspaces = RecordingStudioAccessible.actors_with_access(
+      recording: @page, actor_types: ["User", :Workspace]
+    )
+    class_filtered = RecordingStudioAccessible.actors_with_access(recording: @page, actor_types: User)
+    empty = RecordingStudioAccessible.actors_with_access(recording: @page, actor_types: [])
+
+    assert_includes unfiltered.map(&:actor), @workspace_actor
+    refute_includes users_only.map(&:actor), @workspace_actor
+    assert_includes users_only.map(&:actor), @admin
+    assert_includes users_and_workspaces.map(&:actor), @workspace_actor
+    refute_includes class_filtered.map(&:actor), @workspace_actor
+    assert_includes class_filtered.map(&:actor), @admin
+    assert_empty empty
+    assert_equal :edit, RecordingStudioAccessible.role_for(actor: @workspace_actor, recording: @page)
+    assert RecordingStudioAccessible.authorized?(actor: @workspace_actor, recording: @page, role: :edit)
+  end
+
+  test "AccessGrantList and access_recordings_for honor the same actor_types filter" do
+    unfiltered_rows = RecordingStudioAccessible::AccessGrantList.rows_for(@folder)
+    user_rows = RecordingStudioAccessible::AccessGrantList.rows_for(@folder, actor_types: ["User"])
+    workspace_rows = RecordingStudioAccessible::AccessGrantList.rows_for(@folder, actor_types: Workspace)
+    empty_rows = RecordingStudioAccessible::AccessGrantList.rows_for(@folder, actor_types: [])
+
+    assert_includes unfiltered_rows.map(&:actor), @workspace_actor
+    refute_includes user_rows.map(&:actor), @workspace_actor
+    assert_includes user_rows.map(&:actor), @editor
+    assert_equal [@workspace_actor], workspace_rows.map(&:actor).uniq
+    assert_empty empty_rows
+
+    unfiltered_grants = RecordingStudioAccessible.access_recordings_for(@root)
+    user_grants = RecordingStudioAccessible.access_recordings_for(@root, actor_types: :User)
+    workspace_grants = RecordingStudioAccessible.access_recordings_for(@root, actor_types: ["Workspace"])
+    empty_grants = RecordingStudioAccessible.access_recordings_for(@root, actor_types: [])
+
+    unfiltered_actors = unfiltered_grants.map { |grant| grant.recordable.actor }
+    user_actors = user_grants.map { |grant| grant.recordable.actor }
+    workspace_actors = workspace_grants.map { |grant| grant.recordable.actor }
+
+    assert_includes unfiltered_actors, @workspace_actor
+    refute_includes user_actors, @workspace_actor
+    assert_includes user_actors, @admin
+    assert_equal [@workspace_actor], workspace_actors
+    assert_empty empty_grants
+  end
+
   private
 
   def create_user(email)

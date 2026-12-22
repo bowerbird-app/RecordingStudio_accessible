@@ -140,6 +140,8 @@ class GrantLookupParityTest < ActiveSupport::TestCase
     assert_equal reference_avatar_ids(@folder, :effective), avatar_ids(view, @folder, :effective)
     assert_includes avatar_ids(view, @folder, :all), @blocked.id
     refute_includes avatar_ids(view, @folder, :all), @trashed_actor.id
+    refute_includes avatar_ids(view, @folder, :all), @workspace_actor.id
+    assert RecordingStudioAccessible.authorized?(actor: @workspace_actor, recording: @folder, role: :edit)
   end
 
   test "building manage access rows does not call role_for per grant" do
@@ -289,6 +291,7 @@ class GrantLookupParityTest < ActiveSupport::TestCase
       relation.filter_map do |access_recording|
         actor = access_recording.recordable&.actor
         next unless actor
+        next unless RecordingStudioAccessible.configuration.listed_access_management_actor?(actor)
         next if seen[actor.id]
 
         seen[actor.id] = true

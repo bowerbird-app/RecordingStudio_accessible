@@ -14,12 +14,13 @@ module RecordingStudioAccessible
       keyword_init: true
     )
 
-    def self.rows_for(recording)
-      new(recording).rows
+    def self.rows_for(recording, actor_types: nil)
+      new(recording, actor_types: actor_types).rows
     end
 
-    def initialize(recording)
+    def initialize(recording, actor_types: nil)
       @recording = recording
+      @actor_types = actor_types
     end
 
     def rows
@@ -112,7 +113,7 @@ module RecordingStudioAccessible
     end
 
     def lookup
-      @lookup ||= ActorsWithAccess.new(@recording)
+      @lookup ||= ActorsWithAccess.new(@recording, actor_types: @actor_types)
     end
   end
 end

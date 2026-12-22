@@ -123,8 +123,8 @@ module RecordingStudioAccessible
     # minimum_role. Each entry is an ActorAccess (actor, role). Role is the
     # strongest effective role, matching role_for. Invitations and audience
     # gates are not included.
-    def actors_with_access(recording:, minimum_role: :view)
-      ActorsWithAccess.new(recording).entries(minimum_role: minimum_role)
+    def actors_with_access(recording:, minimum_role: :view, actor_types: nil)
+      ActorsWithAccess.new(recording, actor_types: actor_types).entries(minimum_role: minimum_role)
     end
 
     def authorized?(actor:, recording:, role:)
@@ -232,8 +232,8 @@ module RecordingStudioAccessible
       )
     end
 
-    def access_recordings_for(recording)
-      Authorization.access_recordings_for(recording)
+    def access_recordings_for(recording, actor_types: nil)
+      Authorization.access_recordings_for(recording, actor_types: actor_types)
     end
 
     def access_recordings_for_actor(recording:, actor:)

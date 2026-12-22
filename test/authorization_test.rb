@@ -50,8 +50,9 @@ class AuthorizationTest < Minitest::Test
         [123]
       end
 
-      def access_recordings_for(recording)
+      def access_recordings_for(recording, actor_types: nil)
         @access_recordings_call = recording
+        @access_recordings_actor_types = actor_types
         [:grant]
       end
 
