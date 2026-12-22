@@ -16,6 +16,23 @@ module RecordingStudioAccessible
 
         base_class.name
       end
+
+      # nil stays unfiltered. An empty list stays empty. Strings, symbols,
+      # classes, and arrays become polymorphic type names.
+      def filter_names(actor_types)
+        return if actor_types.nil?
+
+        Array(actor_types).filter_map { |type| filter_name(type) }
+      end
+
+      private
+
+      def filter_name(type)
+        return if type.nil?
+
+        normalized = type.is_a?(Class) ? for_class(type) : type.to_s
+        normalized.to_s.strip.presence
+      end
     end
   end
 end

@@ -206,6 +206,23 @@ class LastAdminGuardTest < ActiveSupport::TestCase
     assert RecordingStudioAccessible.authorized?(actor: @admin, recording: @recording, role: :admin)
   end
 
+  test "a workspace admin still counts when the last user admin is revoked" do
+    admin_access = grant!(@admin, :admin)
+    partner = Workspace.create!(name: "Northwind Partners")
+    partner_admin = grant!(partner, :admin)
+
+    result = RecordingStudioAccessible.revoke_access(
+      recording: @recording,
+      access_recording: admin_access,
+      manager_actor: @admin
+    )
+
+    assert result.success?
+    assert RecordingStudioAccessible.authorized?(actor: partner, recording: @recording, role: :admin)
+    assert_equal partner_admin.id, RecordingStudio::Recording.unscoped.find_by(id: partner_admin.id).id
+    assert RecordingStudioAccessible::LastAdminGuard.administered?(@recording)
+  end
+
   test "allow_last_admin_removal opts out of the guard" do
     access = grant!(@admin, :admin)
 

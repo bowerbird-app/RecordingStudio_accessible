@@ -527,6 +527,14 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.70.0
+
+No Accessible migration. `authorized?`, `role_for`, `roles_for`, and last-admin protection stay the same. Non-User actors still authorize and still count as admins.
+
+`recording_studio_accessible_avatars` and the `recording_studio_accessible_access_menu_item` badge now follow `config.access_management_listed_actor_types`, the same list as manage access and `recording_studio_accessible_viewer_avatars`. Default `["User"]` hides other types from those helpers. Include more types in that config, or leave it blank, to show them.
+
+`RecordingStudioAccessible.actors_with_access(recording:, minimum_role: :view, actor_types: nil)`, `RecordingStudioAccessible::AccessGrantList.rows_for(recording, actor_types: nil)`, and `RecordingStudioAccessible.access_recordings_for(recording, actor_types: nil)` accept optional `actor_types:`. Omit it, or pass `nil`, to keep every actor type. Pass a string, symbol, class, or array to keep those types. Pass `[]` to get no rows.
+
 #### Upgrading to 0.69.8
 
 No Accessible migration. Grants, roles, routes, and public helper signatures stay the same.
@@ -1738,7 +1746,7 @@ This setting only admits *new* grants. Existing access records remain readable,
 revocable, and effective for `role_for` and `authorized?` after the allowlist
 is changed or removed.
 
-Manage access lists only User rows by default. Set
+Manage access lists only User rows by default. The avatar helpers and the Access menu badge use that same list. Set
 `access_management_listed_actor_types` to show more types. That list is
 display-only. It does not change who may receive grants or who `authorized?`
 accepts.
@@ -2093,7 +2101,7 @@ Host views with FlatPack available can render the compact access UI with:
 <%= recording_studio_accessible_avatars(recording, button_style: :primary) %>
 ```
 
-The helper only renders for actors authorized to manage access for the recording. It fetches the recording's access holders through Recording Studio Accessible and renders a FlatPack avatar group when configured avatar data is available. Configure `avatar_resolver` to map each access holder object to presentation data; return `nil` when an object should not render as an avatar:
+The helper only renders for actors authorized to manage access for the recording. It fetches the recording's access holders through Recording Studio Accessible and keeps the types on `access_management_listed_actor_types` (`User` by default). It then renders a FlatPack avatar group when configured avatar data is available. Configure `avatar_resolver` to map each access holder object to presentation data; return `nil` when an object should not render as an avatar:
 
 ```ruby
 RecordingStudioAccessible.configure do |config|
@@ -2116,7 +2124,7 @@ Anyone who can view the recording can see those faces without the manage control
 
 That helper is read-only. It shows the people the access page would list (`User` by default; the same `access_management_listed_actor_types` list). It has no "+ Access" button, no lock button, and no link to manage access. Overflow is a count, not a link. If nobody is listed, or the current person cannot view the recording, it renders nothing. Size, max, overlap, and `scope:` match `recording_studio_accessible_avatars`.
 
-The same manage-access path can sit inside a Flatpack dropdown. The menu label is `Access` (no plus). A badge shows how many people have access. Flatpack menu items do not render avatars, so use the avatar helper when the faces should stay on the toolbar.
+The same manage-access path can sit inside a Flatpack dropdown. The menu label is `Access` (no plus). A badge shows how many listed people have access, using the same `access_management_listed_actor_types` list as the avatar helpers. Flatpack menu items do not render avatars, so use the avatar helper when the faces should stay on the toolbar.
 
 ```erb
 <%= render FlatPack::Button::Dropdown::Component.new(text: "More", style: :default, size: :sm) do |dropdown| %>
@@ -2261,6 +2269,7 @@ RecordingStudioAccessible::Authorization.allowed?(actor: user, recording: root_r
 # ActorAccess: entry.actor, entry.role. role matches role_for for that actor.
 # minimum_role defaults to :view (view < edit < admin).
 RecordingStudioAccessible.actors_with_access(recording: page_recording, minimum_role: :edit)
+RecordingStudioAccessible.actors_with_access(recording: page_recording, actor_types: ["User"])
 
 # Kept Access recordings for this actor on every root. Unloaded.
 RecordingStudioAccessible.access_grants_for(actor: user, role: :edit)
@@ -2268,7 +2277,7 @@ RecordingStudioAccessible.access_grants_for(actor: user, role: :edit)
 
 `access_grants_for(actor:, role: nil)` returns an unloaded relation of that actor's kept Access recordings on every root. The actor type is `ActorType.for`. Pass `role:` to keep grants at that rank or higher (`view`, then `edit`, then `admin`). A nil actor, or a role other than those three, returns `Recording.none`. A trashed grant is left out. Chain `where`, `order`, and `limit` on the relation.
 
-`actors_with_access` walks the same path as `role_for`: the recording, its ancestors, and `root_recording_or_self`. On a saved recording those ancestor rows load in one query: the recording, then the nearest parent, up to the top. Checks in the same request reuse that parent chain, so siblings do not walk it again. A write clears it. A trashed ancestor stays on the path. A new recording with no id, or a walk that hits a cycle or the depth cap, still walks `parent_recording` in memory. The lookup reads kept grants on that set in one query, drops a dependent grant that is not effective, and keeps the strongest role per actor. Actors are loaded per polymorphic type. A grant whose actor record is gone is skipped. Invitations and audience gates are not access grants, so they are not listed. There is no everyone row.
+`actors_with_access` walks the same path as `role_for`: the recording, its ancestors, and `root_recording_or_self`. On a saved recording those ancestor rows load in one query: the recording, then the nearest parent, up to the top. Checks in the same request reuse that parent chain, so siblings do not walk it again. A write clears it. A trashed ancestor stays on the path. A new recording with no id, or a walk that hits a cycle or the depth cap, still walks `parent_recording` in memory. The lookup reads kept grants on that set in one query, drops a dependent grant that is not effective, and keeps the strongest role per actor. Actors are loaded per polymorphic type. A grant whose actor record is gone is skipped. Invitations and audience gates are not access grants, so they are not listed. There is no everyone row. Pass `actor_types:` to keep only those polymorphic types. `nil` keeps every type. `[]` returns no entries. The same filter is on `AccessGrantList.rows_for` and `access_recordings_for`.
 
 ### Root ids for one actor
 

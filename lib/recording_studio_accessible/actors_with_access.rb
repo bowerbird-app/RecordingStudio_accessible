@@ -16,8 +16,9 @@ module RecordingStudioAccessible
   # root_recording_or_self) and one kept-grant query over that set.
   # Invitations and audience gates are not grants and are left out.
   class ActorsWithAccess
-    def initialize(recording)
+    def initialize(recording, actor_types: nil)
       @recording = recording
+      @actor_types = actor_types
     end
 
     def entries(minimum_role: :view)
@@ -61,7 +62,7 @@ module RecordingStudioAccessible
 
       path = RecordingStudio::Services::AccessPath.new(recording: recording).build
       @path_recordings = path.path_recordings
-      DirectAccessQuery.access_recordings_for_parents(path.lookup_recordings).to_a
+      DirectAccessQuery.access_recordings_for_parents(path.lookup_recordings, actor_types: @actor_types).to_a
     end
 
     def effective_grants

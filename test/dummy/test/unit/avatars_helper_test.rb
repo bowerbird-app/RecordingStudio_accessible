@@ -8,7 +8,15 @@ class AvatarsHelperTest < Minitest::Test
   AccessGrant = Struct.new(:actor)
   AccessRecording = Struct.new(:recordable)
   ScopedGrant = Struct.new(:parent_recording_id, :recordable, :created_at, :id)
-  Actor = Struct.new(:name, :avatar_url)
+  Actor = Struct.new(:name, :avatar_url) do
+    def self.base_class
+      self
+    end
+
+    def self.polymorphic_name
+      "User"
+    end
+  end
   Recording = Struct.new(:id, :to_param, :parent_recording)
 
   class Menu
@@ -570,6 +578,97 @@ class AvatarsHelperTest < Minitest::Test
     assert_equal "", html
     refute_includes html, "+ Access"
     refute_includes html, "avatar-group"
+  end
+
+  def test_avatars_omit_actor_types_the_access_page_does_not_list
+    user = listed_actor("User", "Ada Lovelace", "https://example.com/ada.png")
+    workspace = listed_actor("Workspace", "Northwind Partners", "https://example.com/northwind.png")
+    recording = Recording.new(42, "42")
+    RecordingStudioAccessible.configuration.avatar_resolver = lambda do |access_holder|
+      { name: access_holder.label, image_url: access_holder.avatar_url }
+    end
+
+    html = with_access_recordings(recording, [access_recording_for(user), access_recording_for(workspace)]) do
+      ViewContext.new.recording_studio_accessible_avatars(recording)
+    end
+
+    assert_includes html, 'data-avatar-name="Ada Lovelace"'
+    refute_includes html, 'data-avatar-name="Northwind Partners"'
+  end
+
+  def test_avatars_include_listed_workspace_actors_when_the_host_adds_that_type
+    user = listed_actor("User", "Ada Lovelace", "https://example.com/ada.png")
+    workspace = listed_actor("Workspace", "Northwind Partners", "https://example.com/northwind.png")
+    recording = Recording.new(42, "42")
+    RecordingStudioAccessible.configuration.access_management_listed_actor_types = %w[User Workspace]
+    RecordingStudioAccessible.configuration.avatar_resolver = lambda do |access_holder|
+      { name: access_holder.label, image_url: access_holder.avatar_url }
+    end
+
+    html = with_access_recordings(recording, [access_recording_for(user), access_recording_for(workspace)]) do
+      ViewContext.new.recording_studio_accessible_avatars(recording)
+    end
+
+    assert_includes html, 'data-avatar-name="Ada Lovelace"'
+    assert_includes html, 'data-avatar-name="Northwind Partners"'
+  end
+
+  def test_avatars_include_every_actor_type_when_listed_types_are_blank
+    user = listed_actor("User", "Ada Lovelace", "https://example.com/ada.png")
+    workspace = listed_actor("Workspace", "Northwind Partners", "https://example.com/northwind.png")
+    recording = Recording.new(42, "42")
+    RecordingStudioAccessible.configuration.instance_variable_set(:@access_management_listed_actor_types, [])
+    RecordingStudioAccessible.configuration.avatar_resolver = lambda do |access_holder|
+      { name: access_holder.label, image_url: access_holder.avatar_url }
+    end
+
+    html = with_access_recordings(recording, [access_recording_for(user), access_recording_for(workspace)]) do
+      ViewContext.new.recording_studio_accessible_avatars(recording)
+    end
+
+    assert_includes html, 'data-avatar-name="Ada Lovelace"'
+    assert_includes html, 'data-avatar-name="Northwind Partners"'
+  end
+
+  def test_access_menu_item_badge_counts_only_listed_actor_types
+    user = listed_actor("User", "Ada Lovelace")
+    workspace = listed_actor("Workspace", "Northwind Partners")
+    recording = Recording.new(42, "42")
+    menu = Menu.new
+
+    with_access_recordings(recording, [access_recording_for(user), access_recording_for(workspace)]) do
+      ViewContext.new.recording_studio_accessible_access_menu_item(recording, menu)
+    end
+
+    assert_equal "1", menu.items.fetch(0)[:badge]
+  end
+
+  def test_access_menu_item_badge_counts_listed_workspace_actors_when_the_host_adds_that_type
+    user = listed_actor("User", "Ada Lovelace")
+    workspace = listed_actor("Workspace", "Northwind Partners")
+    recording = Recording.new(42, "42")
+    menu = Menu.new
+    RecordingStudioAccessible.configuration.access_management_listed_actor_types = %w[User Workspace]
+
+    with_access_recordings(recording, [access_recording_for(user), access_recording_for(workspace)]) do
+      ViewContext.new.recording_studio_accessible_access_menu_item(recording, menu)
+    end
+
+    assert_equal "2", menu.items.fetch(0)[:badge]
+  end
+
+  def test_access_menu_item_badge_counts_every_actor_type_when_listed_types_are_blank
+    user = listed_actor("User", "Ada Lovelace")
+    workspace = listed_actor("Workspace", "Northwind Partners")
+    recording = Recording.new(42, "42")
+    menu = Menu.new
+    RecordingStudioAccessible.configuration.instance_variable_set(:@access_management_listed_actor_types, [])
+
+    with_access_recordings(recording, [access_recording_for(user), access_recording_for(workspace)]) do
+      ViewContext.new.recording_studio_accessible_access_menu_item(recording, menu)
+    end
+
+    assert_equal "2", menu.items.fetch(0)[:badge]
   end
 
   def test_viewer_avatars_omit_actor_types_the_access_page_does_not_list

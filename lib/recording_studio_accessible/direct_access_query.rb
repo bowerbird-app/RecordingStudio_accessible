@@ -8,10 +8,11 @@ module RecordingStudioAccessible
     SQL
 
     class << self
-      def access_recordings_for(recording)
-        active_recordings_scope
-          .where(parent_recording_id: recording.id)
-          .where(recordable_type: "RecordingStudio::Access")
+      def access_recordings_for(recording, actor_types: nil)
+        recordings = active_recordings_scope
+                     .where(parent_recording_id: recording.id)
+                     .where(recordable_type: "RecordingStudio::Access")
+        filter_by_actor_types(recordings, actor_types)
       end
 
       def access_recordings_for_actor(recording:, actor:)
@@ -40,14 +41,15 @@ module RecordingStudioAccessible
       # Kept Access recordings whose parent is in the set. One query for the
       # whole set, plus a preload of the Access rows. Callers pass the same
       # recordings AccessPath uses for role_for.
-      def access_recordings_for_parents(recordings)
+      def access_recordings_for_parents(recordings, actor_types: nil)
         parent_ids = Array(recordings).filter_map { |recording| recording.respond_to?(:id) ? recording.id : nil }
         parent_ids.uniq!
         return RecordingStudio::Recording.none if parent_ids.empty?
 
-        active_recordings_scope
-          .where(parent_recording_id: parent_ids, recordable_type: "RecordingStudio::Access")
-          .includes(:recordable)
+        loaded = active_recordings_scope
+                 .where(parent_recording_id: parent_ids, recordable_type: "RecordingStudio::Access")
+                 .preload(:recordable)
+        filter_by_actor_types(loaded, actor_types)
       end
 
       def access_recordings_depending_on(recording_id)
@@ -76,6 +78,14 @@ module RecordingStudioAccessible
 
       def actor_filter(actor)
         { actor_type: RecordingStudioAccessible::ActorType.for(actor), actor_id: actor.id }
+      end
+
+      def filter_by_actor_types(recordings, actor_types)
+        types = RecordingStudioAccessible::ActorType.filter_names(actor_types)
+        return recordings if types.nil?
+        return RecordingStudio::Recording.none if types.empty?
+
+        recordings.joins(ACCESS_JOIN_SQL).where(recording_studio_accesses: { actor_type: types })
       end
     end
   end

@@ -64,8 +64,8 @@ module RecordingStudioAccessible
       root_recordings_relation_for(actor: actor, minimum_role: minimum_role).pluck(:id)
     end
 
-    def access_recordings_for(recording)
-      RecordingStudioAccessible::DirectAccessQuery.access_recordings_for(recording)
+    def access_recordings_for(recording, actor_types: nil)
+      RecordingStudioAccessible::DirectAccessQuery.access_recordings_for(recording, actor_types: actor_types)
     end
 
     def access_recordings_for_actor(recording:, actor:)

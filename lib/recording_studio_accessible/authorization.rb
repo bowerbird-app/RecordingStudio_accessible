@@ -109,8 +109,8 @@ module RecordingStudioAccessible
         )
       end
 
-      def access_recordings_for(recording)
-        authorization_service.access_recordings_for(recording)
+      def access_recordings_for(recording, actor_types: nil)
+        authorization_service.access_recordings_for(recording, actor_types: actor_types)
       end
 
       def access_recordings_for_actor(recording:, actor:)
