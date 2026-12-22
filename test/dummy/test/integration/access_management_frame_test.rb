@@ -30,7 +30,7 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, "Manage access"
     assert_select "turbo-frame", count: 0
     refute_includes @response.body, "flat-pack--modal"
-    assert_people_list_in_first_column(people_list_for(@editor.email))
+    assert_people_list_in_two_column_grid(people_list_for(@editor.email))
     add = css_select("a").find { |node| node.text.include?("+ Access") }
     assert_nil add["data-turbo-frame"]
     assert_nil add["data-fp-nav"]
@@ -70,6 +70,7 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
     assert_equal FRAME_ID, edit["data-turbo-frame"]
     assert_equal "push", edit["data-fp-nav"]
     assert_select "turbo-frame##{FRAME_ID} [data-recording-studio-accessible-people-list]"
+    assert_people_list_full_width(people_list_for(@editor.email))
     assert_select "turbo-frame##{FRAME_ID} img[onload*='flat-pack--navigable']"
     assert_select "turbo-frame##{FRAME_ID} [data-fp-screen-header-actions] a[aria-label='Back']", count: 0
     refute_includes response.body, "data-recording-studio-default-layout"
@@ -342,12 +343,23 @@ class AccessManagementFrameTest < ActionDispatch::IntegrationTest
       flunk("expected a people list containing #{email}")
   end
 
-  def assert_people_list_in_first_column(list)
+  def people_list_grid(list)
     card = list.ancestors.find { |node| node["class"].to_s.split.include?("fp-card") }
     column = card.ancestors.find { |ancestor| ancestor["class"].to_s.split.include?("fp-grid__item") }
     assert column, "expected the people list in a grid column"
-    assert_includes column.parent["class"].to_s.split, "md:grid-cols-2"
     assert_equal [ column ], column.parent.element_children.to_a
+    column.parent
+  end
+
+  def assert_people_list_in_two_column_grid(list)
+    classes = people_list_grid(list)["class"].to_s.split
+    assert_includes classes, "md:grid-cols-2"
+  end
+
+  def assert_people_list_full_width(list)
+    classes = people_list_grid(list)["class"].to_s.split
+    assert_includes classes, "grid-cols-1"
+    refute_includes classes, "md:grid-cols-2"
   end
 
   def switch_to_root(root_recording)

@@ -527,6 +527,12 @@ this addon is loaded. Host applications should use
 
 ### Upgrading existing apps
 
+#### Upgrading to 0.69.8
+
+No Accessible migration. Grants, roles, routes, and public helper signatures stay the same.
+
+Manage access in a host modal renders the people list full width. The standalone page still uses a two-column grid with the list in the first column. A copied `recording_accesses/index` that always wraps the list in `cols: 2` should use `cols: 1` (or no two-column grid) when `access_modal_id` is present.
+
 #### Upgrading to 0.69.7
 
 No Accessible migration. Grants, roles, and routes stay the same.
@@ -602,7 +608,7 @@ No Accessible migration. The full manage-access page, grant checks, and roles ar
 
 That returns `{ modal_id: "pk-editor-2xl", turbo_frame: "pk-editor-2xl-screen" }`. The host modal already contains the empty frame (`"#{modal_id}-screen"`). Accessible reads the `Turbo-Frame` request header, skips the page layout, and wraps the screen in that same id. It does not look for a Press Kits id and it does not render its own dialog.
 
-Use a wide editor size. The people list still sits in the first column of a two-column grid from the `md` breakpoint, so `2xl` (or `xl`) gives it room. `lg` (`pk-editor`, `max-w-2xl`) is tight.
+Inside a host modal, the people list is full width. The standalone page still uses a two-column grid with the list in the first column from the `md` breakpoint.
 
 Add, edit, remove, and invite submit inside the frame. Redirects and validation errors come back in the same frame. Edit and "manage access" links inside a person menu name that frame, because Flatpack moves the open menu to `document.body`. The Access requests link opens that list in the frame, and review stays there. Filter and review links may add `host_frame` (the frame id) so a later page still targets the editor frame. It is not a redirect URL.
 
@@ -1850,15 +1856,17 @@ the access actions dropdown as the trailing control. The subtitle does
 not repeat the email. Pending, expired, actor type, and inherited source
 stay on that line. Pending invitations always use the icon. Direct grants,
 pending invitations, and inherited people share one list, in that order.
-The list sits in the first column of a Flatpack grid (`cols: 2`, one
-column below `md` and two from `md` up). The list is a card with the
-default border and no padding. The second column stays empty so the list
-stays about half the page on a wide screen. The page title stays the
-layout title. Direct rows show only the role. Inherited rows keep the
-source on the subtitle, for example "View · Accessible Demo Workspace".
-There is no section heading, no empty-state line, and no section divider.
-When nobody has access, the list area stays blank. There is no empty
-card and no extra button. The frame uses the same list. Screenshots:
+On the standalone page, the list sits in the first column of a Flatpack
+grid (`cols: 2`, one column below `md` and two from `md` up). The list
+is a card with the default border and no padding. The second column stays
+empty so the list stays about half the page on a wide screen. Inside a
+host modal (`access_modal_id` present), the same list is full width
+(`cols: 1`). The page title stays the layout title. Direct rows show only
+the role. Inherited rows keep the source on the subtitle, for example
+"View · Accessible Demo Workspace". There is no section heading, no
+empty-state line, and no section divider. When nobody has access, the
+list area stays blank. There is no empty card and no extra button. The
+non-modal frame uses the same two-column list as the page. Screenshots:
 `docs/screenshots/manage-access-index-390.png` (phone),
 `docs/screenshots/manage-access-index-390-actions.png` (actions menu
 open), and `docs/screenshots/manage-access-index-1280.png` (desktop).

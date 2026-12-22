@@ -256,6 +256,17 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_people_list_in_first_column(people_list)
   end
 
+  test "manage access in a host modal renders the people list full width" do
+    sign_in @admin
+
+    get recording_accesses_path, headers: { "Turbo-Frame" => "demo-access-editor-screen" }
+
+    assert_response :success
+    people_list = people_list_for(@admin.email)
+    column = manage_access_section_column(people_list, two_column: false)
+    assert_equal [ column ], column.parent.element_children.to_a
+  end
+
   test "recording access page keeps the back button and omits the close button" do
     sign_in @admin
 
@@ -831,13 +842,17 @@ class RecordingAccessesTest < ActionDispatch::IntegrationTest
     assert_nil column.at_css("h2"), "expected no section heading beside the list"
   end
 
-  def manage_access_section_column(node)
+  def manage_access_section_column(node, two_column: true)
     column = node.ancestors.find { |ancestor| ancestor["class"].to_s.split.include?("fp-grid__item") }
     assert column, "expected the section in a grid column"
     grid_classes = column.parent["class"].to_s.split
     assert_includes grid_classes, "grid"
     assert_includes grid_classes, "grid-cols-1"
-    assert_includes grid_classes, "md:grid-cols-2"
+    if two_column
+      assert_includes grid_classes, "md:grid-cols-2"
+    else
+      refute_includes grid_classes, "md:grid-cols-2"
+    end
     column
   end
 

@@ -150,7 +150,7 @@ GIT
 PATH
   remote: .
   specs:
-    recording_studio_accessible (0.69.7)
+    recording_studio_accessible (0.69.8)
       rails (~> 8.1.0)
       recording_studio (>= 7.7.0, < 8.0)
 
@@ -691,7 +691,7 @@ CHECKSUMS
   rbs (4.3.0) sha256=b8d2b93b10b13599251ffc47545773b10856ca42be83b1339c743e28ed4c9ee0
   rdoc (8.1.0) sha256=befc37880a5cfd36dcb176c748b5fd5ee39dd3536a75e81824e4972ce230f60a
   recording_studio (7.8.0)
-  recording_studio_accessible (0.69.7)
+  recording_studio_accessible (0.69.8)
   recording_studio_admin (2.19.1)
   recording_studio_api (1.31.0)
   recording_studio_attachable (0.33.2)

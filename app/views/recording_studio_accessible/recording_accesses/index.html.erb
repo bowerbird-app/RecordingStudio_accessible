@@ -1,4 +1,5 @@
 <% frame_request = access_management_frame_request? %>
+<% modal_id = access_modal_id if frame_request %>
 <% unless frame_request %>
   <% content_for :title, access_management_t("manage.title") %>
   <% content_for :subtitle, @recording_label %>
@@ -27,7 +28,7 @@
   <% people_rows = people_with_access_rows(@direct_access_rows, @pending_invitation_rows) + Array(@inherited_access_rows) %>
 
   <% if people_rows.any? %>
-    <%= render FlatPack::Grid::Component.new(cols: 2, class: "mt-8") do |grid| %>
+    <%= render FlatPack::Grid::Component.new(cols: modal_id.present? ? 1 : 2, class: "mt-8") do |grid| %>
       <% grid.with_item do %>
         <%= render_access_people_list(@recording, people_rows, include_actor_type: show_actor_type_column) %>
       <% end %>
@@ -35,7 +36,7 @@
   <% end %>
 <% end %>
 
-<% if frame_request && (modal_id = access_modal_id) %>
+<% if frame_request && modal_id %>
   <%= flat_pack_modal_screen(
         modal_id: modal_id,
         title: access_management_t("manage.title"),

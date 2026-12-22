@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.69.8] - 2026-12-22
+
+### Changed
+- Manage access in a host modal renders the people list full width. The standalone page still uses a two-column grid with the list in the first column.
+
+### Upgrade notes
+- No Accessible migration. Grants, roles, routes, and public helper signatures are unchanged.
+- A copied `recording_accesses/index` that always wraps the list in `cols: 2` should use `cols: 1` (or no two-column grid) when `access_modal_id` is present.
+
 ## [0.69.7] - 2026-12-21
 
 ### Changed
