@@ -36,7 +36,7 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :unprocessable_entity
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
     refute_includes @response.body, "See options"
     refute RecordingStudioAccessible.authorized?(actor: @person, recording: @root_recording, role: :view)
   end
@@ -51,7 +51,7 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to "/plans"
     follow_redirect!
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
     assert_includes @response.body, "Plans"
     refute_includes @response.body, "See options"
     refute RecordingStudioAccessible.authorized?(actor: @person, recording: @root_recording, role: :view)
@@ -67,7 +67,7 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to "/plans"
     follow_redirect!
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
     assert_equal 0, RecordingStudioAccessible::AccessInvitation.where(email: "missing-seat@example.com").count
   end
 
@@ -82,7 +82,7 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to "/plans"
     follow_redirect!
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
     assert_equal "view", grant.value.reload.recordable.role
   end
 
@@ -96,7 +96,7 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
     patch "#{root_recording_accesses_path}/#{grant.value.id}", params: { access: { role: "edit" } }
 
     assert_response :unprocessable_entity
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
     refute_includes @response.body, "See options"
     assert_equal "view", grant.value.reload.recordable.role
   end
@@ -113,7 +113,7 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to "/plans"
     follow_redirect!
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
     refute RecordingStudioAccessible.authorized?(actor: @person, recording: @root_recording, role: :view)
   end
 
@@ -181,13 +181,13 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to "/plans"
     follow_redirect!
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
 
     get "/recording_studio_accessible/access_invitations/#{token}"
 
     assert_redirected_to "/plans"
     follow_redirect!
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
   end
 
   test "GrantRefused without redirect shows the refusal on both pages" do
@@ -199,12 +199,12 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
     get "#{root_recording_accesses_path}/new"
 
     assert_response :unprocessable_entity
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
 
     get "/recording_studio_accessible/access_invitations/#{token}"
 
     assert_response :unprocessable_entity
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
   end
 
   test "another error on either page does not render the form" do
@@ -305,7 +305,7 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     refute_equal "/plans", URI.parse(@response.redirect_url).path
     follow_redirect!
-    assert_select "[role=alert]", text: /Every seat is taken/
+    assert_flash_message(/Every seat is taken/)
     refute_includes @response.body, "See options"
     refute RecordingStudioAccessible.authorized?(actor: @person, recording: @root_recording, role: :view)
   end
@@ -353,5 +353,11 @@ class GrantRefusedAccessTest < ActionDispatch::IntegrationTest
 
   def root_recording_accesses_path
     "/recording_studio_accessible/recordings/#{@root_recording.id}/accesses"
+  end
+
+  def assert_flash_message(pattern)
+    # Recording Studio 7.17 renders layout flash as a toast (role=status).
+    # Frame and host layouts still use an inline alert (role=alert).
+    assert_select "[role=alert], .fp-toast-region [role=status]", text: pattern
   end
 end

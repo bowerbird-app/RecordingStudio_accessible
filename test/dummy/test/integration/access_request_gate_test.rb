@@ -87,7 +87,7 @@ class AccessRequestGateTest < ActionDispatch::IntegrationTest
     get new_request_path(access_action: "gate_test")
 
     assert_response :unprocessable_entity
-    assert_select "[role=alert]", text: /We couldn't open the next step\. Try again\./
+    assert_flash_message(/We couldn't open the next step\. Try again\./)
     assert_match "Ask for access", response.body
     refute_match "evil.example", response.body
     assert_equal 0, RecordingStudio::AccessRequest.count
@@ -126,7 +126,7 @@ class AccessRequestGateTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_entity
-    assert_select "[role=alert]", text: /We couldn't open the next step\. Try again\./
+    assert_flash_message(/We couldn't open the next step\. Try again\./)
     refute_match "continue-gate", response.location.to_s
 
     result = RecordingStudioAccessible.request_access(
@@ -234,6 +234,12 @@ class AccessRequestGateTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_flash_message(pattern)
+    # Recording Studio 7.17 renders layout flash as a toast (role=status).
+    # Frame and host layouts still use an inline alert (role=alert).
+    assert_select "[role=alert], .fp-toast-region [role=status]", text: pattern
+  end
 
   def create_user(email)
     User.find_by(email: email) || User.create!(email: email, password: "Password", password_confirmation: "Password")

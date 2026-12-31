@@ -4,27 +4,28 @@ require "test_helper"
 
 class CompanionPinTest < Minitest::Test
   ROOT_PINS = {
-    "recording_studio" => "7.8.0",
-    "flat_pack" => "0.3.14",
-    "recording_studio_trashable" => "1.2.3",
-    "recording_studio_attachable" => "0.33.2",
-    "recording_studio_user" => "0.38.0",
-    "recording_studio_metrics" => "0.9.2",
-    "recording_studio_cache" => "0.7.1",
-    "recording_studio_admin" => "2.19.1",
-    "recording_studio_api" => "1.31.0",
-    "recording_studio_icons" => "0.4.2",
-    "recording_studio_logs" => "0.8.2",
-    "recording_studio_moveable" => "6.0.3"
+    "recording_studio" => "7.17.0",
+    "flat_pack" => "0.5.42",
+    "recording_studio_trashable" => "1.3.4",
+    "recording_studio_attachable" => "0.49.2",
+    "recording_studio_user" => "0.59.0",
+    "recording_studio_metrics" => "0.11.1",
+    "recording_studio_cache" => "0.10.0",
+    "recording_studio_admin" => "2.34.1",
+    "recording_studio_orderable" => "0.12.4",
+    "recording_studio_api" => "1.33.0",
+    "recording_studio_icons" => "0.5.0",
+    "recording_studio_logs" => "0.9.0",
+    "recording_studio_moveable" => "6.1.1"
   }.freeze
 
   DUMMY_ONLY_PINS = {
-    "recording_studio_api" => "1.31.0",
-    "recording_studio_mcp" => "0.46.0",
-    "recording_studio_oauth" => "0.26.0",
-    "recording_studio_site_settings" => "0.6.0",
-    "recording_studio_root_switchable" => "0.16.1",
-    "recording_studio_notifications" => "0.19.5",
+    "recording_studio_api" => "1.33.0",
+    "recording_studio_mcp" => "0.58.0",
+    "recording_studio_oauth" => "0.30.0",
+    "recording_studio_site_settings" => "0.7.1",
+    "recording_studio_root_switchable" => "0.22.1",
+    "recording_studio_notifications" => "0.32.2",
     "recording_studio_internationalization" => "0.3.1"
   }.freeze
 

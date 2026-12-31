@@ -494,8 +494,8 @@ Copy lives at `recording_studio.accessible.shared_with`.
 ## Compatibility with RecordingStudio 7.0
 
 Recording Studio Accessible targets RecordingStudio `>= 7.7.0`, `< 8.0` (currently
-tested with `v7.8.0`). It does not depend on Trashable. The dummy app pins
-Trashable `v1.2.3` and loads `recording_studio_trashable/query` so a kept
+tested with `v7.17.0`). It does not depend on Trashable. The dummy app pins
+Trashable `v1.3.4` and loads `recording_studio_trashable/query` so a kept
 filter is registered there. `RecordingStudio.root_recording_for` only finds a root.
 Create one with `RecordingStudio.create_root_recording!(recordable, actor:, impersonator:, metadata:)`.
 Accessible uses Recording Studio's capability-owned child recordable
@@ -2889,7 +2889,7 @@ Add [Recording Studio Internationalization](https://github.com/bowerbird-app/Rec
 
 ## Dummy app demo
 
-The dummy app lives in `test/dummy/` and demonstrates Recording Studio Accessible on top of RecordingStudio. It pins the companion gems this addon is tested with: RecordingStudio `v7.8.0`, FlatPack `v0.3.14`, Trashable `v1.2.3`, Attachable `v0.33.2`, Users `v0.38.0`, Metrics `v0.9.2`, Cache `v0.7.1`, Admin `v2.19.1`, Root Switchable `v0.16.1`, Notifications `v0.19.5`, and (dummy only) Recording Studio Internationalization `v0.3.1`. Trashable is a dummy dependency. The dummy loads `recording_studio_trashable/query`, which registers the kept filter, and does not load the Trashable engine. Dummy development/test also pins Recording Studio API `v1.31.0`, Logs `v0.8.2`, Icons `v0.4.2`, and Moveable `v6.0.3` so access member actions run through the real dispatcher. Each pinned companion allows Recording Studio `7.8.0`, so dummy Bundler does not need a Gem::Specification widen shim. The dummy importmap does not pin `flat_pack/heroicons`. Dummy layouts use FlatPack's rounded theme (`data-theme="rounded"`). The dummy Tailwind entry does not redeclare those color or radius tokens. Dummy offers English and French. The language selector sits in the top nav, to the left of the workspace switcher. French keys live in `test/dummy/config/locales/fr.yml`. The engine does not ship French.
+The dummy app lives in `test/dummy/` and demonstrates Recording Studio Accessible on top of RecordingStudio. It pins the companion gems this addon is tested with: RecordingStudio `v7.17.0`, FlatPack `v0.5.42`, Trashable `v1.3.4`, Attachable `v0.49.2`, Users `v0.59.0`, Metrics `v0.11.1`, Cache `v0.10.0`, Admin `v2.34.1`, Orderable `v0.12.4`, Root Switchable `v0.22.1`, Notifications `v0.32.2`, and (dummy only) Recording Studio Internationalization `v0.3.1`. Trashable is a dummy dependency. The dummy loads `recording_studio_trashable/query`, which registers the kept filter, and does not load the Trashable engine. Dummy development/test also pins Recording Studio API `v1.33.0`, Logs `v0.9.0`, Icons `v0.5.0`, Moveable `v6.1.1`, MCP `v0.58.0`, Oauth `v0.30.0`, and Site Settings `v0.7.1` so access member actions run through the real dispatcher. Each pinned companion allows Recording Studio `7.17.0`, so dummy Bundler does not need a Gem::Specification widen shim. The dummy importmap does not pin `flat_pack/heroicons`. Dummy layouts use FlatPack's rounded theme (`data-theme="rounded"`). The dummy Tailwind entry does not redeclare those color or radius tokens. Dummy offers English and French. The language selector sits in the top nav, to the left of the workspace switcher. French keys live in `test/dummy/config/locales/fr.yml`. The engine does not ship French.
 
 Dummy credentials (`test/dummy/config/credentials.yml.enc`) are encrypted with the shared RecordingStudio_* development master key. Set `RAILS_MASTER_KEY` or put that key in `test/dummy/config/master.key` (gitignored). Keep the encrypted file; do not generate a per-repo dummy key.
 
