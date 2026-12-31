@@ -19,6 +19,7 @@
 require "action_dispatch/testing/integration"
 require "digest"
 require "json"
+require "open3"
 
 LABEL = ARGV[0].presence || "run"
 RUNS = 5
@@ -337,7 +338,7 @@ module BenchAccess
   def write!(rows)
     payload = {
       label: LABEL,
-      git: `git -C #{Rails.root.join("../..")} rev-parse --short HEAD`.strip,
+      git: Open3.capture2("git", "-C", Rails.root.join("../..").to_s, "rev-parse", "--short", "HEAD").first.strip,
       dataset: dataset,
       rows: rows,
       recorded_at: Time.now.utc.iso8601
