@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.71.0] - 2026-12-31
+
+### Changed
+- Ruby 3.3.14 (.ruby-version) for CVE-2026-132825.
+- Security: lockfile dependency updates. Root: `bootsnap` 1.25.0 → 1.27.1, `jwt` 3.3.0 → 3.6.0, `msgpack` 1.8.4 → 1.8.8, `nokogiri` 1.19.7 → 1.20.0, `omniauth` 2.4.2 → 2.4.3, `puma` 7.2.2 → 7.2.5, `rdoc` 8.1.0 → 8.2.0, `simplecov` 0.22.0 → 1.3.3. Dummy: `bootsnap` 1.25.0 → 1.27.1, `brakeman` 7.1.1 → 8.1.1, `jwt` 3.3.0 → 3.6.0, `kamal` 2.12.0 → 2.13.0, `nokogiri` 1.19.7 → 1.20.0, `omniauth` 2.4.2 → 2.4.3, `puma` 7.2.3 → 7.2.5, `rdoc` 8.1.0 → 8.2.0. Dummy `msgpack` stays at 1.8.7. `hashie` stays at 5.2.0: `omniauth` requires `hashie` `>= 3.5.2` and `snaky_hash` requires `hashie` `>= 0.1.0`, `< 7`, and no advisory requires 6.x.
+- Dummy Gemfile pin change, not lockfile-only: `image_processing` `~> 1.2` → `~> 2.0` (major). The dummy lock moves `image_processing` 1.14.0 → 2.3.4 and drops `mini_magick`, `ruby-vips`, and `ffi`. The dummy app does not use image variants.
+- Other transitive moves come from the RS gem bumps: `faraday` 2.15.1 → 2.17.0, `net-http` 0.10.0 → 0.11.1, `redis-client` 0.31.0 → 0.32.0, `pretender` 1.0.0 (`recording_studio_user` 0.59), `anonymous_loader` 0.1.5 → 0.1.7, `auth-sanitizer` 0.2.5 → 0.2.7, `snaky_hash` 2.0.9 → 2.0.11, `version_gem` 1.1.17 → 1.1.19. Major lock moves: `simplecov` 0.22.0 → 1.3.3 (root), `brakeman` 7.1.1 → 8.1.1 (dummy), `image_processing` 1.14.0 → 2.3.4 (dummy). `hashie` is not a major move; both locks stay on 5.2.0.
+- Development, test, and dummy pins moved to the current Recording Studio and FlatPack tags: `recording_studio` `v7.8.0` → `v7.17.0`, `flat_pack` `v0.3.14` → `v0.5.42`, `recording_studio_trashable` `v1.2.3` → `v1.3.4`, `recording_studio_metrics` `v0.9.2` → `v0.11.1`, `recording_studio_admin` `v2.19.1` → `v2.34.1`, `recording_studio_api` `v1.31.0` → `v1.33.0`, `recording_studio_attachable` `v0.33.2` → `v0.49.2`, `recording_studio_cache` `v0.7.1` → `v0.10.0`, `recording_studio_icons` `v0.4.2` → `v0.5.0`, `recording_studio_logs` `v0.8.2` → `v0.9.0`, `recording_studio_moveable` `v6.0.3` → `v6.1.1`, `recording_studio_user` `v0.38.0` → `v0.59.0`, `recording_studio_root_switchable` `v0.16.1` → `v0.22.1`, `recording_studio_notifications` `v0.19.5` → `v0.32.2`, `recording_studio_mcp` `v0.46.0` → `v0.58.0`, `recording_studio_oauth` `v0.26.0` → `v0.30.0`, and `recording_studio_site_settings` `v0.6.0` → `v0.7.1`. `recording_studio_internationalization` stays at `v0.3.1`. Admin `2.34` needs `recording_studio_orderable` `v0.12.4`, so that git-only companion is now pinned in the root and dummy Gemfiles.
+
+### Upgrade notes
+- No Accessible migration. Runtime gemspec dependencies are unchanged: `rails` `~> 8.1.0` and `recording_studio` `>= 7.7.0`, `< 8.0`. Grants, roles, routes, and public helper signatures are unchanged.
+- Hosts that only install this gem do not pick up the development and dummy pin moves. Companion gems used by the dummy app and the gem test bundle now resolve the tags above.
+
 ## [0.70.0] - 2026-12-22
 
 ### Fixed

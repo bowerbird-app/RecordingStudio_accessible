@@ -221,8 +221,14 @@ class AccessInvitationsTest < ActionDispatch::IntegrationTest
 
   def without_recording_studio_user
     removed = Object.send(:remove_const, :RecordingStudioUser)
+    # Users 0.59 prepends an impersonation callback that names RecordingStudioUser.
+    # Hide the gem from Accessible, and leave a module that callback can resolve.
+    stub = Module.new
+    stub.const_set(:Impersonation, removed::Impersonation)
+    Object.const_set(:RecordingStudioUser, stub)
     yield
   ensure
-    Object.const_set(:RecordingStudioUser, removed) unless defined?(::RecordingStudioUser)
+    Object.send(:remove_const, :RecordingStudioUser) if defined?(::RecordingStudioUser)
+    Object.const_set(:RecordingStudioUser, removed)
   end
 end
